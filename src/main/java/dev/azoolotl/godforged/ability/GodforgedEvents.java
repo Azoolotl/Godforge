@@ -42,7 +42,7 @@ public final class GodforgedEvents {
             if(GodforgedItems.isHeldBy(player)){
                 maintainEffect(player,MobEffects.SPEED,1);
                 maintainEffect(player,MobEffects.STRENGTH,1);
-                maintainEffect(player,MobEffects.RESISTANCE,2);
+                maintainEffect(player,MobEffects.RESISTANCE,1);
                 player.removeEffect(MobEffects.WITHER);
                 player.clearFire();
                 player.setAirSupply(player.getMaxAirSupply());
