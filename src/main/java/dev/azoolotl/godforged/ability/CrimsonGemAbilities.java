@@ -267,8 +267,11 @@ public final class CrimsonGemAbilities {
 
     private static void applyRadialImpact(ServerLevel level, ServerPlayer caster, Vec3 center,
             double radius, float damage, double verticalLaunch) {
+        net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(
+                center.x - radius, center.y - radius, center.z - radius,
+                center.x + radius, center.y + radius, center.z + radius);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                caster.getBoundingBox().inflate(radius),
+                area,
                 entity -> entity != caster && entity.isAlive() && !entity.isSpectator()
                         && entity.position().distanceToSqr(center) <= radius * radius);
         for (LivingEntity target : targets) {
