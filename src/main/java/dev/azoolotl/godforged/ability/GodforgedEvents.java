@@ -31,6 +31,9 @@ public final class GodforgedEvents {
     private static final long TOTEM_RECHARGE_TICKS=5L*60L*20L;
     private static final int EFFECT_REFRESH_TICKS=40;
     private static final int EFFECT_REFRESH_THRESHOLD=15;
+    private static final long VITALIS_ABSORPTION_INTERVAL=7L*20L;
+    private static final int VITALIS_ABSORPTION_DURATION=40;
+    private static final Map<UUID,Long> VITALIS_ABSORPTION_NEXT=new ConcurrentHashMap<>();
     private GodforgedEvents(){}
     public static void register(){
         ServerTickEvents.END_SERVER_TICK.register(GodforgedEvents::onServerTick);
@@ -58,7 +61,12 @@ public final class GodforgedEvents {
                 maintainEffect(player,MobEffects.STRENGTH,0);
             }else if(GodforgedItems.isHoldingVitalis(player)){
                 maintainEffect(player,MobEffects.REGENERATION,1);
-                maintainEffect(player,MobEffects.ABSORPTION,1);
+                long now=server.overworld().getGameTime();
+                long next=VITALIS_ABSORPTION_NEXT.getOrDefault(player.getUUID(),0L);
+                if(now>=next){
+                    player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,VITALIS_ABSORPTION_DURATION,1,false,false,true));
+                    VITALIS_ABSORPTION_NEXT.put(player.getUUID(),now+VITALIS_ABSORPTION_INTERVAL);
+                }
                 maintainEffect(player,MobEffects.HEALTH_BOOST,2);
                 if((player.level().getGameTime()&3L)==0L){
                     ServerLevel level=player.level();
@@ -66,6 +74,7 @@ public final class GodforgedEvents {
                     level.sendParticles(ParticleTypes.HEART,player.getX(),player.getY()+1.0D,player.getZ(),1,.35,.5,.35,0);
                 }
             }
+            if(!GodforgedItems.isHoldingVitalis(player))VITALIS_ABSORPTION_NEXT.remove(player.getUUID());
         }
     }
     private static void maintainEffect(ServerPlayer p,net.minecraft.core.Holder<MobEffect> effect,int amplifier){
@@ -89,6 +98,7 @@ public final class GodforgedEvents {
         l.sendParticles(ParticleTypes.FLAME,x,y,z,1,.015,.025,.015,0);
     }
     private static boolean allowDamage(LivingEntity entity,DamageSource source,float amount){
+        if(DominionGemAbilities.blocksOwnerInflictedDamage(entity,source))return false;
         if(source.getEntity() instanceof net.minecraft.world.entity.Mob attacker
                 && DominionGemAbilities.protectsFrom(attacker,entity))return false;
         if(!(entity instanceof ServerPlayer player))return true;

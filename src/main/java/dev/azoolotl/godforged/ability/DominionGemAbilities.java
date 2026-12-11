@@ -5,6 +5,8 @@ import dev.azoolotl.godforged.item.GodforgedItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -13,9 +15,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.monster.piglin.PiglinBrute;
 import net.minecraft.world.entity.monster.warden.Warden;
 
@@ -52,6 +60,8 @@ public final class DominionGemAbilities {
             brute.setPos(owner.getX() + Math.cos(angle) * radius, owner.getY(),
                     owner.getZ() + Math.sin(angle) * radius);
             brute.setImmuneToZombification(true);
+            brute.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
+            brute.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 1, false, false, true));
             brute.setPersistenceRequired();
             markSummon(brute, owner.getUUID(), BRUTE_TAG);
             if (level.addFreshEntity(brute)) {
@@ -72,15 +82,58 @@ public final class DominionGemAbilities {
             return;
         }
         ServerLevel level = owner.level();
+        BlockPos spawnPos = findSafeWardenSpawn(level, owner);
+        if (spawnPos == null) {
+            owner.displayClientMessage(Component.literal("No safe, dry space nearby to summon your Warden."), true);
+            return;
+        }
         Warden warden = EntityType.WARDEN.create(level, EntitySpawnReason.TRIGGERED);
         if (warden == null) return;
-        warden.setPos(owner.getX() + 2.0D, owner.getY(), owner.getZ() + 2.0D);
+        warden.setPos(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D);
         warden.setPersistenceRequired();
+        // Wardens ignore PersistenceRequired while their calm burrow timer is active.
+        // A custom name prevents that special burrow-and-despawn behaviour.
+        warden.setCustomName(Component.literal("Dominion Warden"));
+        warden.setCustomNameVisible(false);
         markSummon(warden, owner.getUUID(), WARDEN_TAG);
-        level.addFreshEntity(warden);
+        if (!level.addFreshEntity(warden)) {
+            owner.displayClientMessage(Component.literal("The Warden could not enter this location."), true);
+            return;
+        }
         level.sendParticles(ParticleTypes.SCULK_SOUL, warden.getX(), warden.getY() + 1.0D,
                 warden.getZ(), 70, 1.0D, 1.0D, 1.0D, 0.06D);
         owner.displayClientMessage(Component.literal("WARDEN'S DECREE — An ancient guardian is bound to your will."), true);
+    }
+
+    private static BlockPos findSafeWardenSpawn(ServerLevel level, ServerPlayer owner) {
+        BlockPos origin = owner.blockPosition();
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    if (dx * dx + dz * dz < 4) continue;
+                    BlockPos feet = origin.offset(dx, dy, dz);
+                    BlockPos floor = feet.below();
+                    if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) continue;
+                    boolean clear = true;
+                    for (int height = 0; height < 3; height++) {
+                        BlockPos space = feet.above(height);
+                        if (!level.getBlockState(space).isAir() || !level.getFluidState(space).isEmpty()) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                    if (!clear) continue;
+                    double distance = feet.getCenter().distanceToSqr(owner.position());
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = feet;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     private static void markSummon(Entity entity, UUID owner, String typeTag) {
@@ -102,6 +155,7 @@ public final class DominionGemAbilities {
     }
 
     public static void tick(MinecraftServer server) {
+        clearOwnedWardenDarkness(server);
         if ((server.overworld().getGameTime() % 5L) != 0L) return;
         for (ServerLevel level : server.getAllLevels()) {
             List<Entity> loaded = new ArrayList<>();
@@ -112,6 +166,23 @@ public final class DominionGemAbilities {
                 if (!(entity instanceof Mob mob) || !mob.isAlive()) continue;
                 UUID ownerId = readOwner(mob);
                 if (ownerId == null) continue;
+
+                if (mob instanceof PiglinBrute brute) {
+                    maintainBruteEquipment(brute);
+                    UUID angryAt = brute.getBrain().getMemory(MemoryModuleType.ANGRY_AT).orElse(null);
+                    if (angryAt != null && isProtectedPlayer(server, ownerId, angryAt)) {
+                        brute.getBrain().eraseMemory(MemoryModuleType.ANGRY_AT);
+                        brute.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                        brute.setTarget(null);
+                    }
+                } else if (mob instanceof Warden warden) {
+                    if (warden.getCustomName() == null) {
+                        warden.setCustomName(Component.literal("Dominion Warden"));
+                        warden.setCustomNameVisible(false);
+                    }
+                    clearWardenFriendlyAnger(server, level, ownerId, warden);
+                }
+
                 LivingEntity current;
                 if (mob instanceof PiglinBrute brute) {
                     current = brute.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
@@ -127,11 +198,59 @@ public final class DominionGemAbilities {
                     brute.setTarget(target);
                 } else if (mob instanceof Warden warden) {
                     warden.setAttackTarget(target);
+                    if (target != null) warden.increaseAngerAt(target, 150, true);
                 } else {
                     mob.setTarget(target);
                 }
             }
         }
+    }
+
+    private static void maintainBruteEquipment(PiglinBrute brute) {
+        if (!brute.getMainHandItem().is(Items.DIAMOND_AXE)) {
+            brute.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
+        }
+        MobEffectInstance speed = brute.getEffect(MobEffects.SPEED);
+        if (speed == null || speed.getAmplifier() < 1 || speed.getDuration() < 100) {
+            brute.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 1, false, false, true));
+        }
+    }
+
+    private static boolean isProtectedPlayer(MinecraftServer server, UUID owner, UUID playerId) {
+        if (owner.equals(playerId)) return true;
+        return GodforgedWorldData.get(server).isTrusted(owner, playerId);
+    }
+
+    private static void clearWardenFriendlyAnger(MinecraftServer server, ServerLevel level,
+            UUID owner, Warden warden) {
+        ServerPlayer ownerPlayer = server.getPlayerList().getPlayer(owner);
+        if (ownerPlayer != null && ownerPlayer.level() == level) warden.clearAnger(ownerPlayer);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() == level && isProtectedPlayer(server, owner, player.getUUID())) {
+                warden.clearAnger(player);
+            }
+        }
+    }
+
+    private static void clearOwnedWardenDarkness(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            List<Warden> nearby = player.level().getEntitiesOfClass(Warden.class,
+                    player.getBoundingBox().inflate(20.0D),
+                    warden -> warden.getTags().contains(SUMMON_TAG)
+                            && warden.getTags().contains(OWNER_PREFIX + player.getUUID())
+                            && warden.distanceToSqr(player) <= 20.0D * 20.0D);
+            if (!nearby.isEmpty()) player.removeEffect(MobEffects.DARKNESS);
+        }
+    }
+
+    public static boolean blocksOwnerInflictedDamage(LivingEntity victim, DamageSource source) {
+        if (!(victim instanceof PiglinBrute brute)
+                || !brute.getTags().contains(SUMMON_TAG)
+                || !brute.getTags().contains(BRUTE_TAG)) return false;
+        UUID owner = readOwner(brute);
+        Entity attacker = source.getEntity();
+        if (owner == null || !(attacker instanceof ServerPlayer player)) return false;
+        return isProtectedPlayer(player.level().getServer(), owner, player.getUUID());
     }
 
     private static LivingEntity findTarget(MinecraftServer server, ServerLevel level, UUID owner, Mob mob) {
