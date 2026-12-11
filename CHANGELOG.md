@@ -1,8 +1,7 @@
 # Changelog
 
-## 0.2.0 — Artifact foundation
-- Added world-persistent unique artifact token and token validation.
-- Added item-persisted Divine Reincarnation cooldown.
-- Added holder buffs, basic aura, and environmental immunities.
-- Added separate configurable G/H keybinds and server-validated ability requests.
-- Added operator commands and Java 21 GitHub Actions build.
+## 0.3.0 — Divine abilities
+- Implemented camera-steered Divine Ascension flight, destructive path clearing, entity capture, repeated damage, and launch release.
+- Implemented Heaven's Punishment target lift, repeated invisible-force strikes, and radial launch.
+- Added artifact-stored cooldowns (60 seconds and 35 seconds).
+- Replaced the temporary milestone response with server-side ability execution.
