@@ -9,5 +9,7 @@
   "item.godforged.azure_void_gem": "Azure Void Gem",
   "item.godforged.azure_void_gem.desc": "A fragment of collapsed space that bends gravity and calls down celestial destruction.",
   "item.godforged.vitalis_gem": "VITALIS",
-  "item.godforged.vitalis_gem.desc": "An ancient emerald relic that embodies immortal life."
+  "item.godforged.vitalis_gem.desc": "An ancient emerald relic that embodies immortal life.",
+  "item.godforged.dominion_gem": "Dominion Gem",
+  "item.godforged.dominion_gem.desc": "A sovereign relic that binds legendary warriors to its chosen wielder."
 }
