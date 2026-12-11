@@ -75,7 +75,7 @@ public final class CataclysmGemAbilities {
     }
 
     private static boolean ready(ServerPlayer player,
-            net.minecraft.core.component.DataComponentType<Long> component, long cooldown) {
+            net.minecraft.core.component.DataComponentType<Long> component) {
         long at = GodforgedItems.getHeldCataclysmStack(player).getOrDefault(component, 0L);
         long current = now(player);
         if (current < at) {
@@ -87,7 +87,7 @@ public final class CataclysmGemAbilities {
     }
 
     private static void orbitalStrike(ServerPlayer caster) {
-        if (!ready(caster, GodforgedComponents.CATACLYSM_ORBITAL_READY_AT, ORBITAL_COOLDOWN)) return;
+        if (!ready(caster, GodforgedComponents.CATACLYSM_ORBITAL_READY_AT)) return;
         ServerLevel level = caster.level();
         LivingEntity target = findNearestTarget(caster, level, TARGET_RANGE);
         if (target == null) {
@@ -122,7 +122,7 @@ public final class CataclysmGemAbilities {
 
     private static void spawnTnt(ServerPlayer caster, double x, double y, double z) {
         ServerLevel level = caster.level();
-        double spawnY = Math.min(y, level.getMaxBuildHeight() - 2.0D);
+        double spawnY = Math.min(y, level.getMaxY() - 1.0D);
         PrimedTnt tnt = new PrimedTnt(level, x, spawnY, z, caster);
         tnt.setFuse(TNT_FUSE);
         tnt.setDeltaMovement(0.0D, -0.38D, 0.0D);
@@ -131,7 +131,7 @@ public final class CataclysmGemAbilities {
     }
 
     private static void stabShot(ServerPlayer caster) {
-        if (!ready(caster, GodforgedComponents.CATACLYSM_STAB_READY_AT, STAB_COOLDOWN)) return;
+        if (!ready(caster, GodforgedComponents.CATACLYSM_STAB_READY_AT)) return;
         ServerLevel level = caster.level();
         Vec3 from = caster.getEyePosition();
         Vec3 to = from.add(caster.getLookAngle().normalize().scale(STAB_RANGE));
@@ -142,8 +142,8 @@ public final class CataclysmGemAbilities {
             return;
         }
         BlockPos target = hit.getBlockPos();
-        int topY = Math.min(target.getY(), level.getMaxBuildHeight() - 1);
-        int bottomY = level.getMinBuildHeight();
+        int topY = target.getY();
+        int bottomY = level.getMinY();
         GodforgedItems.getHeldCataclysmStack(caster).set(
                 GodforgedComponents.CATACLYSM_STAB_READY_AT, now(caster) + STAB_COOLDOWN);
 
@@ -162,7 +162,7 @@ public final class CataclysmGemAbilities {
                 topY + 0.5D, target.getZ() + 0.5D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.FLAME, target.getX() + 0.5D, topY + 1.0D,
                 target.getZ() + 0.5D, 90, 3.0D, 2.0D, 3.0D, 0.16D);
-        level.playSound(null, target, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.0F, 0.55F);
+        level.playSound(null, target, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3.0F, 0.55F);
         caster.displayClientMessage(Component.literal(
                 "STAB SHOT — carved to the bedrock layer; every bedrock block is preserved."), true);
     }
