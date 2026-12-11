@@ -33,6 +33,8 @@ public final class GodforgedCommands{
             .then(Commands.literal("remove_azure").then(Commands.argument("player",EntityArgument.player()).executes(c->removeAzure(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("give_vitalis").then(Commands.argument("player",EntityArgument.player()).executes(c->giveVitalis(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("remove_vitalis").then(Commands.argument("player",EntityArgument.player()).executes(c->removeVitalis(c.getSource(),EntityArgument.getPlayer(c,"player")))))
+            .then(Commands.literal("give_dominion").then(Commands.argument("player",EntityArgument.player()).executes(c->giveDominion(c.getSource(),EntityArgument.getPlayer(c,"player")))))
+            .then(Commands.literal("remove_dominion").then(Commands.argument("player",EntityArgument.player()).executes(c->removeDominion(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("recharge").then(Commands.argument("player",EntityArgument.player()).executes(c->recharge(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("status").executes(c->status(c.getSource())))
             .then(Commands.literal("reset").executes(c->reset(c.getSource()))));
@@ -85,6 +87,22 @@ public final class GodforgedCommands{
         if(n>0){GodforgedWorldData.get(s.getServer()).setVitalisArtifactId("");s.sendSuccess(()->Component.literal("VITALIS removed. A new VITALIS may be issued."),true);return 1;}
         s.sendFailure(Component.literal("That player does not have the authorized VITALIS in inventory."));return 0;
     }
+    private static int giveDominion(CommandSourceStack s,ServerPlayer p){
+        GodforgedWorldData d=GodforgedWorldData.get(s.getServer());if(d.isDominionArtifactIssued()){s.sendFailure(Component.literal("The Dominion Gem has already been issued in this world."));return 0;}
+        String token=UUID.randomUUID().toString();ItemStack stack=new ItemStack(GodforgedItems.DOMINION_GEM);
+        stack.set(GodforgedComponents.ARTIFACT_ID,token);d.setDominionArtifactId(token);if(!p.getInventory().add(stack))p.drop(stack,false);
+        s.sendSuccess(()->Component.literal("Dominion Gem issued to "+p.getGameProfile().name()+"."),true);
+        p.displayClientMessage(Component.literal("The Dominion Gem has chosen you. Command the living and the fallen."),false);return 1;
+    }
+    private static int removeDominion(CommandSourceStack s,ServerPlayer p){
+        int n=p.getInventory().clearOrCountMatchingItems(x->GodforgedItems.isDominionAuthorized(x,p),Integer.MAX_VALUE,p.inventoryMenu.getCraftSlots());
+        if(n>0){
+            dev.azoolotl.godforged.ability.DominionGemAbilities.dismissAll(s.getServer(),p.getUUID());
+            GodforgedWorldData.get(s.getServer()).setDominionArtifactId("");
+            s.sendSuccess(()->Component.literal("Dominion Gem removed and its summoned guardians dismissed."),true);return 1;
+        }
+        s.sendFailure(Component.literal("That player does not have the authorized Dominion Gem in inventory."));return 0;
+    }
     private static int trust(CommandSourceStack s,ServerPlayer target)throws CommandSyntaxException{
         ServerPlayer owner=s.getPlayerOrException();if(owner.getUUID().equals(target.getUUID())){s.sendFailure(Component.literal("You cannot trust yourself."));return 0;}
         boolean added=GodforgedWorldData.get(s.getServer()).trust(owner.getUUID(),target.getUUID());
@@ -107,7 +125,7 @@ public final class GodforgedCommands{
         s.sendSuccess(()->Component.literal("World artifacts — GODFORGED: "+(d.isArtifactIssued()?"issued":"available")
                 +"; Crimson Gem: "+(d.isCrimsonArtifactIssued()?"issued":"available")
                 +"; Azure Void Gem: "+(d.isAzureArtifactIssued()?"issued":"available")
-                +"; VITALIS: "+(d.isVitalisArtifactIssued()?"issued":"available")+"."),false);return 1;
+                +"; VITALIS: "+(d.isVitalisArtifactIssued()?"issued":"available")+"; Dominion Gem: "+(d.isDominionArtifactIssued()?"issued":"available")+"."),false);return 1;
     }
     private static int reset(CommandSourceStack s){
         GodforgedWorldData.get(s.getServer()).resetArtifacts();
