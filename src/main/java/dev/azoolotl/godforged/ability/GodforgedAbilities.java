@@ -115,7 +115,8 @@ public final class GodforgedAbilities {
         List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(18.0D),
                 entity -> entity != player && entity.isAlive() && !entity.isSpectator()
-                        && entity.distanceToSqr(player) <= 18.0D * 18.0D);
+                        && entity.distanceToSqr(player) <= 18.0D * 18.0D
+                        && !GodforgedItems.isTrusted(player, entity));
         if (found.isEmpty()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "No living targets are within 18 blocks."), true);
@@ -199,7 +200,8 @@ public final class GodforgedAbilities {
         ServerLevel level = state.level;
         List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(1.8D),
-                entity -> entity != player && entity.isAlive() && !entity.isSpectator());
+                entity -> entity != player && entity.isAlive() && !entity.isSpectator()
+                        && !GodforgedItems.isTrusted(player, entity));
         for (LivingEntity entity : nearby) {
             if (!state.carried.contains(entity)) state.carried.add(entity);
         }
@@ -207,7 +209,8 @@ public final class GodforgedAbilities {
         int slot = 0;
         for (Iterator<LivingEntity> it = state.carried.iterator(); it.hasNext();) {
             LivingEntity entity = it.next();
-            if (!entity.isAlive() || entity.isRemoved() || entity.level() != level) {
+            if (!entity.isAlive() || entity.isRemoved() || entity.level() != level
+                    || GodforgedItems.isTrusted(player, entity)) {
                 it.remove();
                 continue;
             }
@@ -236,7 +239,8 @@ public final class GodforgedAbilities {
             player.setDeltaMovement(player.getLookAngle().normalize().scale(0.25D));
         }
         for (LivingEntity entity : state.carried) {
-            if (!entity.isAlive() || entity.isRemoved() || entity.level() != state.level) continue;
+            if (!entity.isAlive() || entity.isRemoved() || entity.level() != state.level
+                    || GodforgedItems.isTrusted(player, entity)) continue;
             Vec3 away = entity.position().subtract(player.position());
             if (away.lengthSqr() < 0.01D) away = player.getLookAngle();
             Vec3 launch = away.normalize().scale(1.65D).add(0.0D, 0.75D, 0.0D);
@@ -263,7 +267,7 @@ public final class GodforgedAbilities {
             if (elapsed < LIFT_TICKS) {
                 double lift = LIFT_HEIGHT * (elapsed + 1.0D) / LIFT_TICKS;
                 for (PunishmentTarget target : state.targets) {
-                    if (!validTarget(target, state.level)) continue;
+                    if (!validTarget(target, state.level) || GodforgedItems.isTrusted(caster, target.entity)) continue;
                     Vec3 origin = target.original;
                     target.entity.teleportTo(origin.x, origin.y + lift, origin.z);
                     target.entity.setDeltaMovement(Vec3.ZERO);
@@ -285,7 +289,7 @@ public final class GodforgedAbilities {
                 state.level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
                         SoundSource.PLAYERS, 1.1F, 0.65F + punchIndex * 0.09F);
                 for (PunishmentTarget target : state.targets) {
-                    if (!validTarget(target, state.level)) continue;
+                    if (!validTarget(target, state.level) || GodforgedItems.isTrusted(caster, target.entity)) continue;
                     Vec3 hover = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
                     target.entity.teleportTo(hover.x, hover.y, hover.z);
                     Vec3 away = target.entity.position().subtract(caster.position());
@@ -304,7 +308,7 @@ public final class GodforgedAbilities {
                 }
             } else if (cycleTick >= 4 && cycleTick < 4 + PUNCH_STUN_TICKS) {
                 for (PunishmentTarget target : state.targets) {
-                    if (!validTarget(target, state.level)) continue;
+                    if (!validTarget(target, state.level) || GodforgedItems.isTrusted(caster, target.entity)) continue;
                     if (target.stunPosition == null) target.stunPosition = target.entity.position();
                     Vec3 hold = target.stunPosition;
                     target.entity.teleportTo(hold.x, hold.y, hold.z);
@@ -312,7 +316,7 @@ public final class GodforgedAbilities {
                 }
             } else if (cycleTick > 4 + PUNCH_STUN_TICKS && punchIndex < PUNCH_COUNT - 1) {
                 for (PunishmentTarget target : state.targets) {
-                    if (!validTarget(target, state.level)) continue;
+                    if (!validTarget(target, state.level) || GodforgedItems.isTrusted(caster, target.entity)) continue;
                     Vec3 hover = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
                     target.entity.teleportTo(hover.x, hover.y, hover.z);
                     target.entity.setDeltaMovement(Vec3.ZERO);
@@ -328,7 +332,7 @@ public final class GodforgedAbilities {
 
     private static void releasePunishmentTargets(PunishmentState state) {
         for (PunishmentTarget target : state.targets) {
-            if (!validTarget(target, state.level)) continue;
+            if (!validTarget(target, state.level) || GodforgedItems.isTrusted(state.caster, target.entity)) continue;
             // Return to the original horizontal position above its starting point, then let gravity act.
             Vec3 fallStart = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
             target.entity.teleportTo(fallStart.x, fallStart.y, fallStart.z);

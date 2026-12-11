@@ -122,10 +122,16 @@ public final class CrimsonGemAbilities {
             player.setPose(Pose.FALL_FLYING);
             player.fallDistance = 0.0F;
 
-            if (!validTarget(state.target, state.level)) {
+            if (!validTarget(state.target, state.level) || GodforgedItems.isTrusted(player, state.target)) {
                 finishPursuit(state);
                 PURSUITS.remove(player.getUUID(), state);
                 continue;
+            }
+            if (state.knockbackTicks > 0 && state.target.isAlive()) {
+                state.target.setDeltaMovement(state.knockbackVelocity);
+                state.target.hurtMarked = true;
+                state.knockbackVelocity = state.knockbackVelocity.scale(0.78D).add(0.0D, -0.08D, 0.0D);
+                state.knockbackTicks--;
             }
 
             if (state.phase == PursuitPhase.ASCEND) {
@@ -158,14 +164,23 @@ public final class CrimsonGemAbilities {
     private static void performMaceImpact(PursuitState state) {
         ServerPlayer player = state.player;
         LivingEntity target = state.target;
-        if (!validTarget(target, state.level)) return;
+        if (!validTarget(target, state.level) || GodforgedItems.isTrusted(player, target)) {
+            finishPursuit(state);
+            PURSUITS.remove(player.getUUID(), state);
+            return;
+        }
         player.swing(InteractionHand.MAIN_HAND, true);
         Vec3 away = target.position().subtract(player.position());
         if (away.lengthSqr() < 0.001D) away = player.getLookAngle();
         Vec3 launch = away.normalize().scale(PURSUIT_KNOCKBACK).add(0.0D, PURSUIT_LAUNCH, 0.0D);
         target.hurtServer(state.level, state.level.damageSources().playerAttack(player),
                 DENSITY_II_MACE_DAMAGE);
-        if (target.isAlive()) target.setDeltaMovement(launch);
+        if (target.isAlive()) {
+            target.setDeltaMovement(launch);
+            target.hurtMarked = true;
+            state.knockbackVelocity = launch;
+            state.knockbackTicks = 3;
+        }
 
         state.level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
                 SoundSource.PLAYERS, 1.6F, 0.55F + state.hits * 0.08F);
@@ -276,6 +291,7 @@ public final class CrimsonGemAbilities {
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
                 area,
                 entity -> entity != caster && entity.isAlive() && !entity.isSpectator()
+                        && !GodforgedItems.isTrusted(caster, entity)
                         && entity.position().distanceToSqr(center) <= radius * radius);
         for (LivingEntity target : targets) {
             target.hurtServer(level, level.damageSources().playerAttack(caster), damage);
@@ -296,6 +312,7 @@ public final class CrimsonGemAbilities {
         return level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius),
                 entity -> entity != player && entity.isAlive() && !entity.isSpectator()
+                        && !GodforgedItems.isTrusted(player, entity)
                         && entity.position().distanceToSqr(player.position()) <= radius * radius)
                 .stream().min(Comparator.comparingDouble(entity -> player.distanceToSqr(entity)))
                 .orElse(null);
@@ -340,6 +357,8 @@ public final class CrimsonGemAbilities {
         private PursuitPhase phase = PursuitPhase.ASCEND;
         private int phaseTicks;
         private int hits;
+        private int knockbackTicks;
+        private Vec3 knockbackVelocity = Vec3.ZERO;
 
         private PursuitState(ServerPlayer player, ServerLevel level, LivingEntity target,
                 boolean originalNoPhysics, boolean originalNoGravity, Pose originalPose) {

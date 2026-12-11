@@ -82,7 +82,8 @@ public final class AzureVoidGemAbilities {
             AABB box=new AABB(s.center.x-RIFT_RADIUS,s.center.y-RIFT_RADIUS,s.center.z-RIFT_RADIUS,
                 s.center.x+RIFT_RADIUS,s.center.y+RIFT_RADIUS,s.center.z+RIFT_RADIUS);
             List<LivingEntity> victims=s.level.getEntitiesOfClass(LivingEntity.class,box,
-                e->e!=caster&&e.isAlive()&&!e.isSpectator()&&e.position().distanceToSqr(s.center)<=RIFT_RADIUS*RIFT_RADIUS);
+                e->e!=caster&&e.isAlive()&&!e.isSpectator()&&!GodforgedItems.isTrusted(caster,e)
+                        &&e.position().distanceToSqr(s.center)<=RIFT_RADIUS*RIFT_RADIUS);
             for(LivingEntity e:victims){
                 s.caught.add(e); Vec3 d=s.center.subtract(e.position()); double distance=Math.max(.25,d.length());
                 if(distance>2.1){
@@ -106,7 +107,7 @@ public final class AzureVoidGemAbilities {
             Mob mob=e.getKey();if(!mob.isRemoved()&&mob.level()==s.level)mob.setNoAi(e.getValue());
         }
         for(LivingEntity e:s.caught){
-            if(!e.isAlive()||e.isRemoved()||e.level()!=s.level)continue;
+            if(!e.isAlive()||e.isRemoved()||e.level()!=s.level||GodforgedItems.isTrusted(s.caster,e))continue;
             e.hurtServer(s.level,s.level.damageSources().playerAttack(s.caster),RIFT_DAMAGE);
             Vec3 out=e.position().subtract(s.center);if(out.lengthSqr()<.001)out=s.caster.getLookAngle();
             e.setDeltaMovement(out.normalize().scale(1.65D).add(0,.9D,0));e.hurtMarked=true;
@@ -133,7 +134,7 @@ public final class AzureVoidGemAbilities {
             Iterator<Meteor> it=s.meteors.iterator();
             while(it.hasNext()){
                 Meteor m=it.next();
-                if(!validTarget(m.target,s.level)){
+                if(!validTarget(m.target,s.level)||GodforgedItems.isTrusted(caster,m.target)){
                     m.target=findNearest(caster,s.level,TARGET_RADIUS);
                     if(m.target==null){it.remove();continue;}
                 }
@@ -164,7 +165,8 @@ public final class AzureVoidGemAbilities {
         AABB box=new AABB(center.x-BLAST_RADIUS,center.y-BLAST_RADIUS,center.z-BLAST_RADIUS,
             center.x+BLAST_RADIUS,center.y+BLAST_RADIUS,center.z+BLAST_RADIUS);
         List<LivingEntity> victims=s.level.getEntitiesOfClass(LivingEntity.class,box,
-            e->e!=caster&&e.isAlive()&&!e.isSpectator()&&e.position().distanceToSqr(center)<=BLAST_RADIUS*BLAST_RADIUS);
+            e->e!=caster&&e.isAlive()&&!e.isSpectator()&&!GodforgedItems.isTrusted(caster,e)
+                    &&e.position().distanceToSqr(center)<=BLAST_RADIUS*BLAST_RADIUS);
         for(LivingEntity e:victims){
             e.hurtServer(s.level,s.level.damageSources().playerAttack(caster),METEOR_DAMAGE);
             Vec3 away=e.position().subtract(center);if(away.lengthSqr()<.001)away=caster.getLookAngle();
@@ -193,7 +195,8 @@ public final class AzureVoidGemAbilities {
 
     private static List<LivingEntity> findTargets(ServerPlayer p,ServerLevel l,double radius){
         return l.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),
-            e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.position().distanceToSqr(p.position())<=radius*radius);
+            e->e!=p&&e.isAlive()&&!e.isSpectator()&&!GodforgedItems.isTrusted(p,e)
+                    &&e.position().distanceToSqr(p.position())<=radius*radius);
     }
     private static LivingEntity findNearest(ServerPlayer p,ServerLevel l,double radius){
         return findTargets(p,l,radius).stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
