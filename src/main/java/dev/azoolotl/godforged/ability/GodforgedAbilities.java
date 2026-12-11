@@ -226,7 +226,7 @@ public final class GodforgedAbilities {
             entity.setDeltaMovement(launch);
             entity.hasImpulse = true;
         }
-        state.level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
+        state.level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.0F, 1.25F);
         state.level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY() + 0.8D,
                 player.getZ(), 8, 0.8D, 0.8D, 0.8D, 0.0D);
@@ -271,7 +271,7 @@ public final class GodforgedAbilities {
             target.setDeltaMovement(launch);
             target.hasImpulse = true;
         }
-        state.level.playSound(null, caster.blockPosition(), SoundEvents.GENERIC_EXPLODE,
+        state.level.playSound(null, caster.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.35F, 0.75F);
         state.level.sendParticles(ParticleTypes.EXPLOSION, caster.getX(), caster.getY() + 1.0D,
                 caster.getZ(), 14, 1.5D, 1.0D, 1.5D, 0.04D);
