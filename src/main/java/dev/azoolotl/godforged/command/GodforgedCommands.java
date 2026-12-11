@@ -1,0 +1,81 @@
+package dev.azoolotl.godforged.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import dev.azoolotl.godforged.component.GodforgedComponents;
+import dev.azoolotl.godforged.data.GodforgedWorldData;
+import dev.azoolotl.godforged.item.GodforgedItems;
+import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+public final class GodforgedCommands {
+    private GodforgedCommands() {}
+    public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+    }
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("godforged").requires(source -> source.hasPermission(2))
+            .then(Commands.literal("give").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> give(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("remove").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> remove(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("recharge").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> recharge(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("status").executes(context -> status(context.getSource())))
+            .then(Commands.literal("reset").executes(context -> reset(context.getSource()))));
+    }
+    private static int give(CommandSourceStack source, ServerPlayer target) {
+        GodforgedWorldData data = GodforgedWorldData.get(source.getServer());
+        if (data.isArtifactIssued()) {
+            source.sendFailure(Component.literal("GODFORGED has already been issued in this world."));
+            return 0;
+        }
+        String token = UUID.randomUUID().toString();
+        ItemStack stack = new ItemStack(GodforgedItems.GODFORGED);
+        stack.set(GodforgedComponents.ARTIFACT_ID, token);
+        data.setArtifactId(token);
+        if (!target.getInventory().add(stack)) target.drop(stack, false);
+        source.sendSuccess(() -> Component.literal("GODFORGED issued to " + target.getGameProfile().getName() + "."), true);
+        target.displayClientMessage(Component.literal("You have been chosen to wield GODFORGED."), false);
+        return 1;
+    }
+    private static int remove(CommandSourceStack source, ServerPlayer target) {
+        int removed = target.getInventory().clearOrCountMatchingItems(
+            stack -> GodforgedItems.isAuthorized(stack, target), Integer.MAX_VALUE,
+            target.inventoryMenu.getCraftSlots());
+        if (removed > 0) {
+            GodforgedWorldData.get(source.getServer()).setArtifactId("");
+            source.sendSuccess(() -> Component.literal("GODFORGED removed. A new artifact may be issued."), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal("That player does not have the authorized artifact in inventory."));
+        return 0;
+    }
+    private static int recharge(CommandSourceStack source, ServerPlayer target) {
+        ItemStack stack = GodforgedItems.getHeldStack(target);
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("The target must hold GODFORGED in a hand."));
+            return 0;
+        }
+        stack.set(GodforgedComponents.TOTEM_READY_AT, 0L);
+        source.sendSuccess(() -> Component.literal("Divine Reincarnation recharged for " + target.getGameProfile().getName() + "."), true);
+        return 1;
+    }
+    private static int status(CommandSourceStack source) {
+        boolean issued = GodforgedWorldData.get(source.getServer()).isArtifactIssued();
+        source.sendSuccess(() -> Component.literal(issued
+            ? "GODFORGED has been issued. Unauthorized copies are inert."
+            : "GODFORGED has not been issued. Use /godforged give <player>."), false);
+        return 1;
+    }
+    private static int reset(CommandSourceStack source) {
+        GodforgedWorldData.get(source.getServer()).setArtifactId("");
+        source.sendSuccess(() -> Component.literal("World artifact token reset. Old copies are now inert."), true);
+        return 1;
+    }
+}
