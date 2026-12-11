@@ -40,7 +40,7 @@ public final class GodforgedEvents {
             player.removeEffect(MobEffects.WITHER);
             player.clearFire();
             player.setAirSupply(player.getMaxAirSupply());
-            if ((player.serverLevel().getGameTime() & 3L) == 0L) spawnAura(player);
+            if ((player.level().getGameTime() & 3L) == 0L) spawnAura(player);
         }
     }
 
@@ -54,7 +54,7 @@ public final class GodforgedEvents {
     }
 
     private static void spawnAura(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         double angle = player.getRandom().nextDouble() * Math.PI * 2.0;
         double radius = 0.65 + player.getRandom().nextDouble() * 0.35;
         double x = player.getX() + Math.cos(angle) * radius;
@@ -74,7 +74,7 @@ public final class GodforgedEvents {
         if (!(entity instanceof ServerPlayer player)) return true;
         ItemStack artifact = GodforgedItems.getHeldStack(player);
         if (artifact.isEmpty()) return true;
-        long now = player.serverLevel().getServer().overworld().getGameTime();
+        long now = player.level().getServer().overworld().getGameTime();
         long readyAt = artifact.getOrDefault(GodforgedComponents.TOTEM_READY_AT, 0L);
         if (now < readyAt) return true;
 
@@ -83,7 +83,7 @@ public final class GodforgedEvents {
         player.clearFire();
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1, false, true, true));
         player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 1, false, true, true));
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
                 player.getX(), player.getY() + 1.0, player.getZ(), 90, 0.65, 0.9, 0.65, 0.15);
         level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0f, 0.85f);
