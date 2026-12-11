@@ -109,8 +109,9 @@ public final class AzureVoidGemAbilities {
         for(LivingEntity e:s.caught){
             if(!e.isAlive()||e.isRemoved()||e.level()!=s.level||GodforgedItems.isTrusted(s.caster,e))continue;
             e.hurtServer(s.level,s.level.damageSources().playerAttack(s.caster),RIFT_DAMAGE);
-            Vec3 out=e.position().subtract(s.center);if(out.lengthSqr()<.001)out=s.caster.getLookAngle();
-            e.setDeltaMovement(out.normalize().scale(1.65D).add(0,.9D,0));e.hurtMarked=true;
+            Vec3 out = new Vec3(e.getX() - s.center.x, 0.0D, e.getZ() - s.center.z);
+            if(out.lengthSqr()<.001)out=AbilityKnockback.horizontalAway(s.caster,e,s.caster.getLookAngle());
+            AbilityKnockback.launch(e,out.normalize().scale(2.25D).add(0,1.15D,0));
         }
         s.level.playSound(null,BlockPos.containing(s.center),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,1.6F,.7F);
         s.level.sendParticles(ParticleTypes.EXPLOSION,s.center.x,s.center.y,s.center.z,8,1.4,1.2,1.4,0);
@@ -169,8 +170,9 @@ public final class AzureVoidGemAbilities {
                     &&e.position().distanceToSqr(center)<=BLAST_RADIUS*BLAST_RADIUS);
         for(LivingEntity e:victims){
             e.hurtServer(s.level,s.level.damageSources().playerAttack(caster),METEOR_DAMAGE);
-            Vec3 away=e.position().subtract(center);if(away.lengthSqr()<.001)away=caster.getLookAngle();
-            e.setDeltaMovement(away.normalize().scale(1.8D).add(0,2.2D,0));e.hurtMarked=true;
+            Vec3 away = new Vec3(e.getX() - center.x, 0.0D, e.getZ() - center.z);
+            if(away.lengthSqr()<.001)away=AbilityKnockback.horizontalAway(caster,e,caster.getLookAngle());
+            AbilityKnockback.launch(e,away.normalize().scale(2.4D).add(0,2.4D,0));
         }
         destroyTerrain(s.level,center,CRATER_RADIUS);
         s.level.playSound(null,BlockPos.containing(center),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,2F,.55F);

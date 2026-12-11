@@ -76,6 +76,11 @@ public final class GodforgedAbilities {
     }
 
     private static void startAscension(ServerPlayer player) {
+        if (PUNISHMENTS.containsKey(player.getUUID())) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "Heaven's Punishment is still active."), true);
+            return;
+        }
         if (FLIGHTS.containsKey(player.getUUID())) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "Divine Ascension is already active."), true);
@@ -104,6 +109,11 @@ public final class GodforgedAbilities {
     }
 
     private static void startPunishment(ServerPlayer player) {
+        if (FLIGHTS.containsKey(player.getUUID())) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "Divine Ascension is still active."), true);
+            return;
+        }
         if (PUNISHMENTS.containsKey(player.getUUID())) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "Heaven's Punishment is already active."), true);
@@ -185,6 +195,7 @@ public final class GodforgedAbilities {
                         BlockPos pos = base.offset(x, y, z);
                         if (pos.distToCenterSqr(center.x, center.y, center.z) > CLEAR_RADIUS * CLEAR_RADIUS
                                 || !visited.add(pos)) continue;
+                        if (level.getBlockEntity(pos) != null) continue;
                         BlockState block = level.getBlockState(pos);
                         if (!block.isAir() && block.getDestroySpeed(level, pos) >= 0.0F) {
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -244,7 +255,7 @@ public final class GodforgedAbilities {
             Vec3 away = entity.position().subtract(player.position());
             if (away.lengthSqr() < 0.01D) away = player.getLookAngle();
             Vec3 launch = away.normalize().scale(1.65D).add(0.0D, 0.75D, 0.0D);
-            entity.setDeltaMovement(launch);
+            AbilityKnockback.launch(entity, launch);
         }
         state.level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.0F, 1.25F);
@@ -296,8 +307,8 @@ public final class GodforgedAbilities {
                     if (away.lengthSqr() < 0.01D) away = caster.getLookAngle();
                     Vec3 direction = away.normalize();
                     target.entity.hurtServer(state.level, state.level.damageSources().playerAttack(caster), 9.0F);
-                    target.entity.setDeltaMovement(direction.scale(PUNCH_KNOCKBACK)
-                            .add(0.0D, 0.45D, 0.0D));
+                    AbilityKnockback.launch(target.entity, direction.scale(PUNCH_KNOCKBACK)
+                            .add(0.0D, 0.85D, 0.0D));
                     target.stunPosition = null;
                     state.level.sendParticles(ParticleTypes.CRIT, target.entity.getX(),
                             target.entity.getY() + target.entity.getBbHeight() * 0.55D,

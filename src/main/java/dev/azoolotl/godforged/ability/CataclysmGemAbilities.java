@@ -97,10 +97,13 @@ public final class CataclysmGemAbilities {
         GodforgedItems.getHeldCataclysmStack(caster).set(
                 GodforgedComponents.CATACLYSM_ORBITAL_READY_AT, now(caster) + ORBITAL_COOLDOWN);
         Vec3 center = target.position();
-        spawnRing(caster, center, 4, 3.0D, 16.0D);
-        spawnRing(caster, center, 8, 6.0D, 17.0D);
-        spawnRing(caster, center, 12, 9.0D, 18.0D);
-        spawnTnt(caster, center.x, center.y + 19.0D, center.z);
+        // Three flat, evenly spaced concentric circles. All charges begin on the same plane,
+        // making the ring formation readable before the synchronized descent.
+        double ringY = center.y + 24.0D;
+        spawnRing(level, caster, center, 8, 5.0D, ringY);
+        spawnRing(level, caster, center, 12, 9.0D, ringY);
+        spawnRing(level, caster, center, 16, 13.0D, ringY);
+        spawnTnt(level, caster, center.x, ringY, center.z);
         level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 13.0D, center.z,
                 55, 5.5D, 5.0D, 5.5D, 0.12D);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 13.0D, center.z,
@@ -108,20 +111,22 @@ public final class CataclysmGemAbilities {
         level.playSound(null, BlockPos.containing(center), SoundEvents.TNT_PRIMED,
                 SoundSource.PLAYERS, 2.0F, 0.65F);
         caster.displayClientMessage(Component.literal(
-                "ORBITAL STRIKE CANNON — 25 TNT charges are descending on your target."), true);
+                "ORBITAL STRIKE CANNON — three concentric TNT rings are descending."), true);
     }
 
-    private static void spawnRing(ServerPlayer caster, Vec3 center, int count, double radius, double height) {
+    private static void spawnRing(ServerLevel level, ServerPlayer caster, Vec3 center,
+            int count, double radius, double y) {
         for (int i = 0; i < count; i++) {
             double angle = (Math.PI * 2.0D * i) / count;
             double x = center.x + Math.cos(angle) * radius;
             double z = center.z + Math.sin(angle) * radius;
-            spawnTnt(caster, x, center.y + height + (i % 3), z);
+            spawnTnt(level, caster, x, y, z);
+            // A particle at each exact charge position outlines the circle in the air.
+            level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.0D, 0.0D, 0.0D, 0.0D);
         }
     }
 
-    private static void spawnTnt(ServerPlayer caster, double x, double y, double z) {
-        ServerLevel level = caster.level();
+    private static void spawnTnt(ServerLevel level, ServerPlayer caster, double x, double y, double z) {
         double spawnY = Math.min(y, level.getMaxY() - 1.0D);
         PrimedTnt tnt = new PrimedTnt(level, x, spawnY, z, caster);
         tnt.setFuse(TNT_FUSE);
@@ -144,27 +149,55 @@ public final class CataclysmGemAbilities {
         BlockPos target = hit.getBlockPos();
         int topY = target.getY();
         int bottomY = level.getMinY();
+        Vec3 impactCenter = new Vec3(target.getX() + 0.5D, topY + 0.5D, target.getZ() + 0.5D);
         GodforgedItems.getHeldCataclysmStack(caster).set(
                 GodforgedComponents.CATACLYSM_STAB_READY_AT, now(caster) + STAB_COOLDOWN);
 
+        // Snapshot nearby targets before the crater removes their footing. The explosion is
+        // deliberately non-destructive; block removal is performed afterward by the guarded
+        // bedrock-aware crater routine, which also preserves block entities.
+        net.minecraft.world.phys.AABB impactArea = new net.minecraft.world.phys.AABB(
+                impactCenter.x - 12.0D, impactCenter.y - 10.0D, impactCenter.z - 12.0D,
+                impactCenter.x + 12.0D, impactCenter.y + 10.0D, impactCenter.z + 12.0D);
+        List<LivingEntity> affected = level.getEntitiesOfClass(LivingEntity.class, impactArea,
+                entity -> entity != caster && entity.isAlive() && !entity.isSpectator()
+                        && !GodforgedItems.isTrusted(caster, entity)
+                        && entity.position().distanceToSqr(impactCenter) <= 12.0D * 12.0D);
+
+        // Actual explosion damage occurs first, with block interaction disabled so it cannot
+        // destroy containers or pre-empt the explicit crater sequence.
+        level.explode(caster, impactCenter.x, impactCenter.y, impactCenter.z,
+                8.0F, false, Level.ExplosionInteraction.NONE);
+
         int depth = Math.max(1, topY - bottomY);
-        int blasts = Math.min(MAX_COLUMN_BLASTS, Math.max(3, (depth + 7) / 8));
-        for (int i = 0; i < blasts; i++) {
-            double fraction = (double) i / (double) (blasts - 1);
+        int particleSteps = Math.min(24, Math.max(6, depth / 12));
+        for (int i = 0; i <= particleSteps; i++) {
+            double fraction = (double) i / (double) particleSteps;
             double y = topY - depth * fraction;
-            level.explode(caster, target.getX() + 0.5D, y + 0.5D, target.getZ() + 0.5D,
-                    4.0F, false, Level.ExplosionInteraction.TNT);
-            level.sendParticles(ParticleTypes.EXPLOSION, target.getX() + 0.5D, y + 0.5D,
-                    target.getZ() + 0.5D, 3, 1.1D, 0.9D, 1.1D, 0.02D);
+            level.sendParticles(ParticleTypes.EXPLOSION, impactCenter.x, y + 0.5D,
+                    impactCenter.z, 2, 0.9D, 0.65D, 0.9D, 0.01D);
         }
+
+        // Second: carve. Bedrock remains intact and containers/block entities are skipped.
         carveBedrockShaft(level, target, topY, bottomY);
+
+        // Third: launch surviving entities out and upward, after the crater exists. This
+        // overrides the blast's initial impulse so nobody is left dropping into the shaft.
+        for (LivingEntity entity : affected) {
+            if (!entity.isAlive() || entity.isRemoved() || entity.level() != level
+                    || GodforgedItems.isTrusted(caster, entity)) continue;
+            Vec3 away = new Vec3(entity.getX() - impactCenter.x, 0.0D,
+                    entity.getZ() - impactCenter.z);
+            if (away.lengthSqr() < 0.0001D) away = AbilityKnockback.horizontalAway(caster, entity, caster.getLookAngle());
+            AbilityKnockback.launch(entity, away.normalize().scale(3.6D).add(0.0D, 2.7D, 0.0D));
+        }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, target.getX() + 0.5D,
                 topY + 0.5D, target.getZ() + 0.5D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.FLAME, target.getX() + 0.5D, topY + 1.0D,
                 target.getZ() + 0.5D, 90, 3.0D, 2.0D, 3.0D, 0.16D);
         level.playSound(null, target, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3.0F, 0.55F);
         caster.displayClientMessage(Component.literal(
-                "STAB SHOT — carved to the bedrock layer; every bedrock block is preserved."), true);
+                "STAB SHOT — explosion, damage, bedrock-safe crater, then heavy launch."), true);
     }
 
     private static void carveBedrockShaft(ServerLevel level, BlockPos center, int topY, int bottomY) {

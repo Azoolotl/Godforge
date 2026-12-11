@@ -128,9 +128,13 @@ public final class CrimsonGemAbilities {
                 continue;
             }
             if (state.knockbackTicks > 0 && state.target.isAlive()) {
-                state.target.setDeltaMovement(state.knockbackVelocity);
-                state.target.hurtMarked = true;
-                state.knockbackVelocity = state.knockbackVelocity.scale(0.78D).add(0.0D, -0.08D, 0.0D);
+                // Reassert once after the hit tick so entity AI/client motion cannot immediately
+                // swallow the burst. Keep both axes; do not normalize the original 3D dive vector.
+                AbilityKnockback.launch(state.target, state.knockbackVelocity);
+                state.knockbackVelocity = new Vec3(
+                        state.knockbackVelocity.x * 0.82D,
+                        Math.max(0.9D, state.knockbackVelocity.y * 0.78D),
+                        state.knockbackVelocity.z * 0.82D);
                 state.knockbackTicks--;
             }
 
@@ -170,16 +174,16 @@ public final class CrimsonGemAbilities {
             return;
         }
         player.swing(InteractionHand.MAIN_HAND, true);
-        Vec3 away = target.position().subtract(player.position());
-        if (away.lengthSqr() < 0.001D) away = player.getLookAngle();
-        Vec3 launch = away.normalize().scale(PURSUIT_KNOCKBACK).add(0.0D, PURSUIT_LAUNCH, 0.0D);
+        // Flatten the direction before normalizing: the player is often directly above the
+        // target during the dive, so a full 3D vector can produce almost no horizontal force.
+        Vec3 horizontal = AbilityKnockback.horizontalAway(player, target, player.getLookAngle());
+        Vec3 launch = horizontal.scale(4.6D).add(0.0D, 3.1D, 0.0D);
         target.hurtServer(state.level, state.level.damageSources().playerAttack(player),
                 DENSITY_II_MACE_DAMAGE);
         if (target.isAlive()) {
-            target.setDeltaMovement(launch);
-            target.hurtMarked = true;
+            AbilityKnockback.launch(target, launch);
             state.knockbackVelocity = launch;
-            state.knockbackTicks = 3;
+            state.knockbackTicks = 2;
         }
 
         state.level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
@@ -256,7 +260,8 @@ public final class CrimsonGemAbilities {
                 player.noPhysics = true;
                 player.setNoGravity(true);
                 player.setPose(Pose.FALL_FLYING);
-                if (!validTarget(state.target, state.level)) {
+                if (!validTarget(state.target, state.level)
+                        || GodforgedItems.isTrusted(player, state.target)) {
                     finishCataclysm(state);
                     CATACLYSMS.remove(player.getUUID(), state);
                     continue;
@@ -295,9 +300,9 @@ public final class CrimsonGemAbilities {
                         && entity.position().distanceToSqr(center) <= radius * radius);
         for (LivingEntity target : targets) {
             target.hurtServer(level, level.damageSources().playerAttack(caster), damage);
-            Vec3 away = target.position().subtract(center);
-            if (away.lengthSqr() < 0.001D) away = caster.getLookAngle();
-            target.setDeltaMovement(away.normalize().scale(0.75D)
+            Vec3 away = new Vec3(target.getX() - center.x, 0.0D, target.getZ() - center.z);
+            if (away.lengthSqr() < 0.0001D) away = AbilityKnockback.horizontalAway(caster, target, caster.getLookAngle());
+            AbilityKnockback.launch(target, away.normalize().scale(2.5D)
                     .add(0.0D, verticalLaunch, 0.0D));
         }
         level.sendParticles(ParticleTypes.CRIT, center.x, center.y + 0.4D, center.z,
