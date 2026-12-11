@@ -24,7 +24,7 @@ public final class GodforgedItems {
         if (!stack.is(GODFORGED)) return false;
         String token = stack.getOrDefault(GodforgedComponents.ARTIFACT_ID, "");
         return !token.isEmpty() && token.equals(
-                GodforgedWorldData.get(player.serverLevel().getServer()).getArtifactId());
+                GodforgedWorldData.get(player.level().getServer()).getArtifactId());
     }
     public static boolean isHeldBy(ServerPlayer player) {
         return isAuthorized(player.getMainHandItem(), player) || isAuthorized(player.getOffhandItem(), player);
