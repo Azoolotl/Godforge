@@ -53,6 +53,9 @@ public final class GodforgedEvents {
                 if((player.level().getGameTime()&3L)==0L)spawnCrimsonAura(player);
             }else if(GodforgedItems.isHoldingAzure(player)){
                 maintainEffect(player,MobEffects.SPEED,2);
+            }else if(GodforgedItems.isHoldingDominion(player)){
+                maintainEffect(player,MobEffects.RESISTANCE,0);
+                maintainEffect(player,MobEffects.STRENGTH,0);
             }else if(GodforgedItems.isHoldingVitalis(player)){
                 maintainEffect(player,MobEffects.REGENERATION,1);
                 maintainEffect(player,MobEffects.ABSORPTION,1);
@@ -86,6 +89,8 @@ public final class GodforgedEvents {
         l.sendParticles(ParticleTypes.FLAME,x,y,z,1,.015,.025,.015,0);
     }
     private static boolean allowDamage(LivingEntity entity,DamageSource source,float amount){
+        if(source.getEntity() instanceof net.minecraft.world.entity.Mob attacker
+                && DominionGemAbilities.protectsFrom(attacker,entity))return false;
         if(!(entity instanceof ServerPlayer player))return true;
         if(VitalisGemAbilities.handleIncomingDamage(player,amount))return false;
         if(GodforgedAbilities.isAscensionActive(player))return false;
