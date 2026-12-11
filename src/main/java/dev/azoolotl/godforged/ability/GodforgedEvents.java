@@ -43,6 +43,7 @@ public final class GodforgedEvents {
                 if ((player.level().getGameTime() & 3L) == 0L) spawnAura(player);
             } else if (GodforgedItems.isHoldingCrimson(player)) {
                 maintainEffect(player, MobEffects.STRENGTH, 1);
+                maintainEffect(player, MobEffects.RESISTANCE, 1);
                 if ((player.level().getGameTime() & 3L) == 0L) spawnCrimsonAura(player);
             }
         }
@@ -80,7 +81,10 @@ public final class GodforgedEvents {
     }
 
     private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
-        if (!(entity instanceof ServerPlayer player) || !GodforgedItems.isHeldBy(player)) return true;
+        if (!(entity instanceof ServerPlayer player)) return true;
+        // Divine Ascension grants total immunity for its entire active flight window.
+        if (GodforgedAbilities.isAscensionActive(player)) return false;
+        if (!GodforgedItems.isHeldBy(player)) return true;
         return !(source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypeTags.IS_DROWNING));
     }

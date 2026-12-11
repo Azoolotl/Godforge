@@ -13,3 +13,11 @@
 ## Validation
 - Automated Fabric 1.21.11 build is triggered by this commit.
 - In-game combat damage, targeting, animation smoothness, and multiplayer behavior still require a live playtest.
+
+
+## Update 0.4.1 — damage, protection and Crimson durability
+- Increased every damaging ability value: GODFORGED Ascension tick 4.5 -> 7.0, Heaven's Punishment strike 6 -> 9; Crimson Pursuit impact 23 -> 34, Cataclysm opening shockwave 7 -> 12, final dive impact 18 -> 30.
+- Divine Ascension now blocks all incoming damage while its flight state is active, including player attacks and non-fire/non-fall damage sources.
+- Crimson Pursuit now applies heavy knockback on each impact (3.4 horizontal / 2.7 vertical) and increases homing speed to 5.6 blocks per tick so the user continues tracking the same target despite being launched away.
+- Crimson Gem now continuously refreshes Strength II and Resistance II while held.
+- In-game balance and multiplayer testing remain outstanding.

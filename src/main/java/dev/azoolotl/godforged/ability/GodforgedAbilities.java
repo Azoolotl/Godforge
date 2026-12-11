@@ -52,6 +52,11 @@ public final class GodforgedAbilities {
         tickPunishments();
     }
 
+    /** True while Divine Ascension is active; the bearer is completely damage-immune. */
+    public static boolean isAscensionActive(ServerPlayer player) {
+        return FLIGHTS.containsKey(player.getUUID());
+    }
+
     private static long overworldTime(ServerPlayer player) {
         return player.level().getServer().overworld().getGameTime();
     }
@@ -213,7 +218,7 @@ public final class GodforgedAbilities {
             entity.teleportTo(anchor.x, anchor.y, anchor.z);
             entity.setDeltaMovement(Vec3.ZERO);
             if ((level.getGameTime() % 10L) == 0L) {
-                entity.hurtServer(level, level.damageSources().magic(), 4.5F);
+                entity.hurtServer(level, level.damageSources().magic(), 7.0F);
                 level.sendParticles(ParticleTypes.CRIT, entity.getX(), entity.getY() + 0.8D,
                         entity.getZ(), 5, 0.25D, 0.35D, 0.25D, 0.02D);
             }
@@ -286,7 +291,7 @@ public final class GodforgedAbilities {
                     Vec3 away = target.entity.position().subtract(caster.position());
                     if (away.lengthSqr() < 0.01D) away = caster.getLookAngle();
                     Vec3 direction = away.normalize();
-                    target.entity.hurtServer(state.level, state.level.damageSources().playerAttack(caster), 6.0F);
+                    target.entity.hurtServer(state.level, state.level.damageSources().playerAttack(caster), 9.0F);
                     target.entity.setDeltaMovement(direction.scale(PUNCH_KNOCKBACK)
                             .add(0.0D, 0.45D, 0.0D));
                     target.stunPosition = null;

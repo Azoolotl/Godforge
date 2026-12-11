@@ -24,8 +24,11 @@ public final class CrimsonGemAbilities {
     private static final long CATACLYSM_COOLDOWN = 55L * 20L;
     private static final int ASCEND_TICKS = 12;
     private static final int PURSUIT_HITS = 5;
-    // Approximate Density II smash after a roughly 17-block fall: 6 base + 17 bonus.
-    private static final float DENSITY_II_MACE_DAMAGE = 23.0F;
+    // Heavy, empowered mace impact; damage is a fixed high-power smash approximation.
+    private static final float DENSITY_II_MACE_DAMAGE = 34.0F;
+    private static final double PURSUIT_KNOCKBACK = 3.4D;
+    private static final double PURSUIT_LAUNCH = 2.7D;
+    private static final double PURSUIT_TRACK_SPEED = 5.6D;
     private static final Map<UUID, PursuitState> PURSUITS = new ConcurrentHashMap<>();
     private static final Map<UUID, CataclysmState> CATACLYSMS = new ConcurrentHashMap<>();
 
@@ -141,7 +144,7 @@ public final class CrimsonGemAbilities {
                     performMaceImpact(state);
                     if (!PURSUITS.containsKey(player.getUUID())) continue;
                 } else {
-                    Vec3 step = delta.normalize().scale(Math.min(3.65D, distance));
+                    Vec3 step = delta.normalize().scale(Math.min(PURSUIT_TRACK_SPEED, distance));
                     movePlayer(player, player.position().add(step));
                 }
             }
@@ -159,7 +162,7 @@ public final class CrimsonGemAbilities {
         player.swing(InteractionHand.MAIN_HAND, true);
         Vec3 away = target.position().subtract(player.position());
         if (away.lengthSqr() < 0.001D) away = player.getLookAngle();
-        Vec3 launch = away.normalize().scale(0.65D).add(0.0D, 1.35D, 0.0D);
+        Vec3 launch = away.normalize().scale(PURSUIT_KNOCKBACK).add(0.0D, PURSUIT_LAUNCH, 0.0D);
         target.hurtServer(state.level, state.level.damageSources().playerAttack(player),
                 DENSITY_II_MACE_DAMAGE);
         if (target.isAlive()) target.setDeltaMovement(launch);
@@ -217,7 +220,7 @@ public final class CrimsonGemAbilities {
                 }
                 if (state.chargeTicks >= 14) {
                     Vec3 origin = player.position();
-                    applyRadialImpact(state.level, player, origin, 12.0D, 7.0F, 1.65D);
+                    applyRadialImpact(state.level, player, origin, 12.0D, 12.0F, 2.2D);
                     LivingEntity target = findNearestTarget(player, state.level, 12.0D);
                     if (target == null) {
                         finishCataclysm(state);
@@ -249,7 +252,7 @@ public final class CrimsonGemAbilities {
                 double distance = delta.length();
                 if (distance <= 2.5D) {
                     applyRadialImpact(state.level, player, state.target.position(),
-                            9.0D, 18.0F, 2.15D);
+                            9.0D, 30.0F, 2.8D);
                     state.level.playSound(null, state.target.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
                             SoundSource.PLAYERS, 2.0F, 0.6F);
                     finishCataclysm(state);
