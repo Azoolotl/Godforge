@@ -132,7 +132,7 @@ public final class GodforgedAbilities {
             }
             if (state.level.getGameTime() >= state.endsAt) {
                 finishFlight(state);
-                PUNISHMENTS.remove(caster.getUUID(), state);
+                FLIGHTS.remove(player.getUUID(), state);
                 continue;
             }
 
@@ -141,7 +141,6 @@ public final class GodforgedAbilities {
             player.noPhysics = true;
             player.setNoGravity(true);
             player.setDeltaMovement(direction.scale(ASCENSION_SPEED));
-            player.hasImpulse = true;
             player.fallDistance = 0.0F;
 
             destroyFlightPath(state.level, player, direction);
@@ -236,7 +235,7 @@ public final class GodforgedAbilities {
             if (!caster.isAlive() || caster.isRemoved() || caster.level() != state.level
                     || elapsed >= PUNISHMENT_DURATION) {
                 flingTargets(state);
-                iterator.remove();
+                PUNISHMENTS.remove(caster.getUUID(), state);
                 continue;
             }
 
@@ -244,7 +243,6 @@ public final class GodforgedAbilities {
                 if (!target.isAlive() || target.isRemoved() || target.level() != state.level) continue;
                 Vec3 velocity = target.getDeltaMovement();
                 target.setDeltaMovement(velocity.x * 0.35D, 0.78D, velocity.z * 0.35D);
-                target.hasImpulse = true;
                 if (elapsed % 10L == 0L) {
                     target.hurtServer(state.level, state.level.damageSources().magic(), 3.0F);
                     state.level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 0.7D,
