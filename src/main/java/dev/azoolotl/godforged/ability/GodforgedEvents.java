@@ -22,7 +22,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
@@ -188,7 +188,7 @@ final class VitalisGemAbilities{
             if(e==caster)continue;
             if(GodforgedItems.isTrusted(caster,e)){
                 e.heal(12F);cleanse(e);e.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,160,1,false,true,true));
-            }else if(e.getMobType()==MobType.UNDEAD){
+            }else if(e.getType().is(EntityTypeTags.UNDEAD)){
                 e.hurtServer(l,l.damageSources().playerAttack(caster),14F);
                 Vec3 away=e.position().subtract(caster.position());
                 if(away.lengthSqr()<.001)away=caster.getLookAngle();
