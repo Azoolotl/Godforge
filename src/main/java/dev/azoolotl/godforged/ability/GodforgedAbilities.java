@@ -4,7 +4,6 @@ import dev.azoolotl.godforged.component.GodforgedComponents;
 import dev.azoolotl.godforged.item.GodforgedItems;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,19 +122,17 @@ public final class GodforgedAbilities {
     }
 
     private static void tickFlights() {
-        Iterator<FlightState> iterator = FLIGHTS.values().iterator();
-        while (iterator.hasNext()) {
-            FlightState state = iterator.next();
+        for (FlightState state : new ArrayList<>(FLIGHTS.values())) {
             ServerPlayer player = state.player;
             if (!player.isAlive() || player.isRemoved() || player.level() != state.level
                     || !GodforgedItems.isHeldBy(player)) {
                 finishFlight(state);
-                iterator.remove();
+                FLIGHTS.remove(player.getUUID(), state);
                 continue;
             }
             if (state.level.getGameTime() >= state.endsAt) {
                 finishFlight(state);
-                iterator.remove();
+                PUNISHMENTS.remove(caster.getUUID(), state);
                 continue;
             }
 
@@ -233,9 +230,7 @@ public final class GodforgedAbilities {
     }
 
     private static void tickPunishments() {
-        Iterator<PunishmentState> iterator = PUNISHMENTS.values().iterator();
-        while (iterator.hasNext()) {
-            PunishmentState state = iterator.next();
+        for (PunishmentState state : new ArrayList<>(PUNISHMENTS.values())) {
             ServerPlayer caster = state.caster;
             long elapsed = state.level.getGameTime() - state.startedAt;
             if (!caster.isAlive() || caster.isRemoved() || caster.level() != state.level
