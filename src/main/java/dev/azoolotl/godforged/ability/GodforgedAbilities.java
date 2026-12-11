@@ -17,20 +17,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class GodforgedAbilities {
     private static final long ASCENSION_COOLDOWN = 60L * 20L;
     private static final long PUNISHMENT_COOLDOWN = 35L * 20L;
     private static final int ASCENSION_DURATION = 7 * 20;
-    private static final int PUNISHMENT_DURATION = 50;
-    private static final double ASCENSION_SPEED = 2.2D;
-    private static final double CLEAR_RADIUS = 1.45D;
+    private static final int LIFT_TICKS = 8;
+    private static final int PUNCH_COUNT = 6;
+    private static final int PUNCH_CYCLE_TICKS = 12;
+    private static final int PUNCH_STUN_TICKS = 5;
+    private static final double ASCENSION_SPEED = 2.35D;
+    private static final double CLEAR_RADIUS = 1.55D;
+    private static final double LIFT_HEIGHT = 5.0D;
+    private static final double PUNCH_KNOCKBACK = 2.8D;
 
     private static final Map<UUID, FlightState> FLIGHTS = new ConcurrentHashMap<>();
     private static final Map<UUID, PunishmentState> PUNISHMENTS = new ConcurrentHashMap<>();
@@ -77,11 +82,14 @@ public final class GodforgedAbilities {
         stack.set(GodforgedComponents.ASCENSION_READY_AT, overworldTime(player) + ASCENSION_COOLDOWN);
         ServerLevel level = player.level();
         FLIGHTS.put(player.getUUID(), new FlightState(player, level,
-                level.getGameTime() + ASCENSION_DURATION, player.noPhysics, player.isNoGravity()));
+                level.getGameTime() + ASCENSION_DURATION, player.noPhysics,
+                player.isNoGravity(), player.getPose()));
         player.noPhysics = true;
         player.setNoGravity(true);
+        player.setPose(Pose.FALL_FLYING);
         player.fallDistance = 0.0F;
-        player.setDeltaMovement(player.getLookAngle().normalize().scale(ASCENSION_SPEED));
+        Vec3 direction = player.getLookAngle().normalize();
+        player.setDeltaMovement(direction.scale(ASCENSION_SPEED));
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                 SoundSource.PLAYERS, 1.4F, 0.65F);
         level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
@@ -99,16 +107,18 @@ public final class GodforgedAbilities {
         if (!checkCooldown(player, GodforgedComponents.PUNISHMENT_READY_AT)) return;
 
         ServerLevel level = player.level();
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
+        List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(18.0D),
                 entity -> entity != player && entity.isAlive() && !entity.isSpectator()
                         && entity.distanceToSqr(player) <= 18.0D * 18.0D);
-        if (targets.isEmpty()) {
+        if (found.isEmpty()) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "No living targets are within 18 blocks."), true);
             return;
         }
 
+        List<PunishmentTarget> targets = new ArrayList<>();
+        for (LivingEntity entity : found) targets.add(new PunishmentTarget(entity, entity.position()));
         var stack = GodforgedItems.getHeldStack(player);
         stack.set(GodforgedComponents.PUNISHMENT_READY_AT, overworldTime(player) + PUNISHMENT_COOLDOWN);
         PUNISHMENTS.put(player.getUUID(), new PunishmentState(player, level,
@@ -118,7 +128,7 @@ public final class GodforgedAbilities {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0D,
                 player.getZ(), 65, 1.2D, 0.8D, 1.2D, 0.08D);
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                "HEAVEN'S PUNISHMENT — the force has seized " + targets.size() + " target(s)."), true);
+                "HEAVEN'S PUNISHMENT — SIX DIVINE STRIKES."), true);
     }
 
     private static void tickFlights() {
@@ -136,30 +146,37 @@ public final class GodforgedAbilities {
                 continue;
             }
 
+            // Move the server player explicitly. Velocity alone is overwritten by normal
+            // player movement packets, which caused the old ability to leave the user in place.
             Vec3 direction = player.getLookAngle().normalize();
             if (direction.lengthSqr() < 0.001D) direction = new Vec3(0.0D, 0.0D, 1.0D);
+            Vec3 next = player.position().add(direction.scale(ASCENSION_SPEED));
             player.noPhysics = true;
             player.setNoGravity(true);
+            player.setPose(Pose.FALL_FLYING);
+            player.teleportTo(next.x, next.y, next.z);
             player.setDeltaMovement(direction.scale(ASCENSION_SPEED));
             player.fallDistance = 0.0F;
 
             destroyFlightPath(state.level, player, direction);
             captureNearby(state, direction);
+            if ((state.level.getGameTime() & 1L) == 0L) {
+                state.level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.5D,
+                        player.getZ(), 5, 0.35D, 0.45D, 0.35D, 0.035D);
+            }
         }
     }
 
     private static void destroyFlightPath(ServerLevel level, ServerPlayer player, Vec3 direction) {
         Vec3 eye = player.getEyePosition();
         Set<BlockPos> visited = new HashSet<>();
-        for (double distance = 0.5D; distance <= 3.6D; distance += 0.45D) {
+        for (double distance = 0.0D; distance <= 3.8D; distance += 0.4D) {
             Vec3 center = eye.add(direction.scale(distance));
-            int bx = BlockPos.containing(center.x, center.y, center.z).getX();
-            int by = BlockPos.containing(center.x, center.y, center.z).getY();
-            int bz = BlockPos.containing(center.x, center.y, center.z).getZ();
+            BlockPos base = BlockPos.containing(center);
             for (int x = -2; x <= 2; x++) {
                 for (int y = -2; y <= 2; y++) {
                     for (int z = -2; z <= 2; z++) {
-                        BlockPos pos = new BlockPos(bx + x, by + y, bz + z);
+                        BlockPos pos = base.offset(x, y, z);
                         if (pos.distToCenterSqr(center.x, center.y, center.z) > CLEAR_RADIUS * CLEAR_RADIUS
                                 || !visited.add(pos)) continue;
                         BlockState block = level.getBlockState(pos);
@@ -208,6 +225,7 @@ public final class GodforgedAbilities {
         ServerPlayer player = state.player;
         player.noPhysics = state.originalNoPhysics;
         player.setNoGravity(state.originalNoGravity);
+        player.setPose(state.originalPose);
         player.fallDistance = 0.0F;
         if (!player.isRemoved() && player.isAlive()) {
             player.setDeltaMovement(player.getLookAngle().normalize().scale(0.25D));
@@ -229,41 +247,94 @@ public final class GodforgedAbilities {
         for (PunishmentState state : new ArrayList<>(PUNISHMENTS.values())) {
             ServerPlayer caster = state.caster;
             long elapsed = state.level.getGameTime() - state.startedAt;
+            long totalDuration = LIFT_TICKS + (long) PUNCH_COUNT * PUNCH_CYCLE_TICKS;
             if (!caster.isAlive() || caster.isRemoved() || caster.level() != state.level
-                    || elapsed >= PUNISHMENT_DURATION) {
-                flingTargets(state);
+                    || !GodforgedItems.isHeldBy(caster) || elapsed >= totalDuration) {
+                releasePunishmentTargets(state);
                 PUNISHMENTS.remove(caster.getUUID(), state);
                 continue;
             }
 
-            for (LivingEntity target : state.targets) {
-                if (!target.isAlive() || target.isRemoved() || target.level() != state.level) continue;
-                Vec3 velocity = target.getDeltaMovement();
-                target.setDeltaMovement(velocity.x * 0.35D, 0.78D, velocity.z * 0.35D);
-                if (elapsed % 10L == 0L) {
-                    target.hurtServer(state.level, state.level.damageSources().magic(), 3.0F);
-                    state.level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 0.7D,
-                            target.getZ(), 7, 0.3D, 0.25D, 0.3D, 0.025D);
-                    state.level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG,
-                            SoundSource.PLAYERS, 0.65F, 0.65F + (float) (elapsed % 3L) * 0.1F);
+            if (elapsed < LIFT_TICKS) {
+                double lift = LIFT_HEIGHT * (elapsed + 1.0D) / LIFT_TICKS;
+                for (PunishmentTarget target : state.targets) {
+                    if (!validTarget(target, state.level)) continue;
+                    Vec3 origin = target.original;
+                    target.entity.teleportTo(origin.x, origin.y + lift, origin.z);
+                    target.entity.setDeltaMovement(Vec3.ZERO);
+                }
+                continue;
+            }
+
+            long actionTick = elapsed - LIFT_TICKS;
+            int punchIndex = (int) (actionTick / PUNCH_CYCLE_TICKS);
+            int cycleTick = (int) (actionTick % PUNCH_CYCLE_TICKS);
+            if (punchIndex >= PUNCH_COUNT) {
+                releasePunishmentTargets(state);
+                PUNISHMENTS.remove(caster.getUUID(), state);
+                continue;
+            }
+
+            if (cycleTick == 0) {
+                caster.swing(InteractionHand.MAIN_HAND, true);
+                state.level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+                        SoundSource.PLAYERS, 1.1F, 0.65F + punchIndex * 0.09F);
+                for (PunishmentTarget target : state.targets) {
+                    if (!validTarget(target, state.level)) continue;
+                    Vec3 hover = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
+                    target.entity.teleportTo(hover.x, hover.y, hover.z);
+                    Vec3 away = target.entity.position().subtract(caster.position());
+                    if (away.lengthSqr() < 0.01D) away = caster.getLookAngle();
+                    Vec3 direction = away.normalize();
+                    target.entity.hurtServer(state.level, state.level.damageSources().playerAttack(caster), 4.0F);
+                    target.entity.setDeltaMovement(direction.scale(PUNCH_KNOCKBACK)
+                            .add(0.0D, 0.45D, 0.0D));
+                    target.stunPosition = null;
+                    state.level.sendParticles(ParticleTypes.CRIT, target.entity.getX(),
+                            target.entity.getY() + target.entity.getBbHeight() * 0.55D,
+                            target.entity.getZ(), 18, 0.45D, 0.45D, 0.45D, 0.08D);
+                    state.level.sendParticles(ParticleTypes.SWEEP_ATTACK, target.entity.getX(),
+                            target.entity.getY() + 1.0D, target.entity.getZ(), 2,
+                            0.2D, 0.2D, 0.2D, 0.0D);
+                }
+            } else if (cycleTick >= 4 && cycleTick < 4 + PUNCH_STUN_TICKS) {
+                for (PunishmentTarget target : state.targets) {
+                    if (!validTarget(target, state.level)) continue;
+                    if (target.stunPosition == null) target.stunPosition = target.entity.position();
+                    Vec3 hold = target.stunPosition;
+                    target.entity.teleportTo(hold.x, hold.y, hold.z);
+                    target.entity.setDeltaMovement(Vec3.ZERO);
+                }
+            } else if (cycleTick > 4 + PUNCH_STUN_TICKS && punchIndex < PUNCH_COUNT - 1) {
+                for (PunishmentTarget target : state.targets) {
+                    if (!validTarget(target, state.level)) continue;
+                    Vec3 hover = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
+                    target.entity.teleportTo(hover.x, hover.y, hover.z);
+                    target.entity.setDeltaMovement(Vec3.ZERO);
+                    target.stunPosition = null;
                 }
             }
         }
     }
 
-    private static void flingTargets(PunishmentState state) {
-        ServerPlayer caster = state.caster;
-        for (LivingEntity target : state.targets) {
-            if (!target.isAlive() || target.isRemoved() || target.level() != state.level) continue;
-            Vec3 away = target.position().subtract(caster.position());
-            if (away.lengthSqr() < 0.01D) away = caster.getLookAngle();
-            Vec3 launch = away.normalize().scale(2.25D).add(0.0D, 1.05D, 0.0D);
-            target.setDeltaMovement(launch);
+    private static boolean validTarget(PunishmentTarget target, ServerLevel level) {
+        return target.entity.isAlive() && !target.entity.isRemoved() && target.entity.level() == level;
+    }
+
+    private static void releasePunishmentTargets(PunishmentState state) {
+        for (PunishmentTarget target : state.targets) {
+            if (!validTarget(target, state.level)) continue;
+            // Return to the original horizontal position above its starting point, then let gravity act.
+            Vec3 fallStart = target.original.add(0.0D, LIFT_HEIGHT, 0.0D);
+            target.entity.teleportTo(fallStart.x, fallStart.y, fallStart.z);
+            target.entity.setDeltaMovement(Vec3.ZERO);
+            target.entity.fallDistance = 0.0F;
         }
-        state.level.playSound(null, caster.blockPosition(), SoundEvents.TOTEM_USE,
+        state.level.playSound(null, state.caster.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.35F, 0.75F);
-        state.level.sendParticles(ParticleTypes.EXPLOSION, caster.getX(), caster.getY() + 1.0D,
-                caster.getZ(), 14, 1.5D, 1.0D, 1.5D, 0.04D);
+        state.level.sendParticles(ParticleTypes.EXPLOSION, state.caster.getX(),
+                state.caster.getY() + 1.0D, state.caster.getZ(), 14,
+                1.5D, 1.0D, 1.5D, 0.04D);
     }
 
     private static final class FlightState {
@@ -272,15 +343,28 @@ public final class GodforgedAbilities {
         private final long endsAt;
         private final boolean originalNoPhysics;
         private final boolean originalNoGravity;
+        private final Pose originalPose;
         private final List<LivingEntity> carried = new ArrayList<>();
 
         private FlightState(ServerPlayer player, ServerLevel level, long endsAt,
-                boolean originalNoPhysics, boolean originalNoGravity) {
+                boolean originalNoPhysics, boolean originalNoGravity, Pose originalPose) {
             this.player = player;
             this.level = level;
             this.endsAt = endsAt;
             this.originalNoPhysics = originalNoPhysics;
             this.originalNoGravity = originalNoGravity;
+            this.originalPose = originalPose;
+        }
+    }
+
+    private static final class PunishmentTarget {
+        private final LivingEntity entity;
+        private final Vec3 original;
+        private Vec3 stunPosition;
+
+        private PunishmentTarget(LivingEntity entity, Vec3 original) {
+            this.entity = entity;
+            this.original = original;
         }
     }
 
@@ -288,10 +372,10 @@ public final class GodforgedAbilities {
         private final ServerPlayer caster;
         private final ServerLevel level;
         private final long startedAt;
-        private final List<LivingEntity> targets;
+        private final List<PunishmentTarget> targets;
 
         private PunishmentState(ServerPlayer caster, ServerLevel level, long startedAt,
-                List<LivingEntity> targets) {
+                List<PunishmentTarget> targets) {
             this.caster = caster;
             this.level = level;
             this.startedAt = startedAt;
