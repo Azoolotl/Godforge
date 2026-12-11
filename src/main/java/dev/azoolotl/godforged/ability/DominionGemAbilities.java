@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.piglin.PiglinBrute;
 import net.minecraft.world.entity.monster.warden.Warden;
 
@@ -111,11 +112,24 @@ public final class DominionGemAbilities {
                 if (!(entity instanceof Mob mob) || !mob.isAlive()) continue;
                 UUID ownerId = readOwner(mob);
                 if (ownerId == null) continue;
-                LivingEntity current = mob instanceof Warden warden ? warden.getTarget() : mob.getTarget();
+                LivingEntity current;
+                if (mob instanceof PiglinBrute brute) {
+                    current = brute.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+                } else if (mob instanceof Warden warden) {
+                    current = warden.getTarget();
+                } else {
+                    current = mob.getTarget();
+                }
                 if (isValidTarget(server, ownerId, current, mob)) continue;
                 LivingEntity target = findTarget(server, level, ownerId, mob);
-                if (mob instanceof Warden warden) warden.setAttackTarget(target);
-                else mob.setTarget(target);
+                if (mob instanceof PiglinBrute brute) {
+                    brute.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
+                    brute.setTarget(target);
+                } else if (mob instanceof Warden warden) {
+                    warden.setAttackTarget(target);
+                } else {
+                    mob.setTarget(target);
+                }
             }
         }
     }
