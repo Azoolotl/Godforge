@@ -24,7 +24,8 @@ jobs:
       - name: Restore animated crystal PNG
         run: |
           base64 --decode src/main/resources/assets/godforged/textures/item/godforged.png.b64 > src/main/resources/assets/godforged/textures/item/godforged.png
-          rm src/main/resources/assets/godforged/textures/item/godforged.png.b64
+          base64 --decode src/main/resources/assets/godforged/textures/item/crimson_gem.png.b64 > src/main/resources/assets/godforged/textures/item/crimson_gem.png
+          rm src/main/resources/assets/godforged/textures/item/godforged.png.b64 src/main/resources/assets/godforged/textures/item/crimson_gem.png.b64
       - name: Build remapped mod JAR
         run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4

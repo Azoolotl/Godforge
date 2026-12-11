@@ -5,7 +5,6 @@ import dev.azoolotl.godforged.network.AbilityRequestPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class GodforgedAbilityRequests {
@@ -14,16 +13,21 @@ public final class GodforgedAbilityRequests {
     public static void register() {
         ServerPlayNetworking.registerGlobalReceiver(AbilityRequestPayload.TYPE,
                 (payload, context) -> handle(context.player(), payload));
-        ServerTickEvents.END_SERVER_TICK.register(GodforgedAbilities::tick);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            GodforgedAbilities.tick(server);
+            CrimsonGemAbilities.tick(server);
+        });
     }
 
     private static void handle(ServerPlayer player, AbilityRequestPayload payload) {
         if (payload.ability() < 0 || payload.ability() > 1) return;
-        if (!GodforgedItems.isHeldBy(player)) {
+        if (GodforgedItems.isHeldBy(player)) {
+            GodforgedAbilities.start(player, payload.ability());
+        } else if (GodforgedItems.isHoldingCrimson(player)) {
+            CrimsonGemAbilities.start(player, payload.ability());
+        } else {
             player.displayClientMessage(Component.literal(
-                    "You must hold GODFORGED to use its abilities."), true);
-            return;
+                    "Hold an authorized artifact to use its abilities."), true);
         }
-        GodforgedAbilities.start(player, payload.ability());
     }
 }

@@ -15,9 +15,12 @@ import net.minecraft.world.item.ItemStack;
 
 public final class GodforgedCommands {
     private GodforgedCommands() {}
+
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess, environment) -> register(dispatcher));
     }
+
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("godforged")
             .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -25,11 +28,16 @@ public final class GodforgedCommands {
                 .executes(context -> give(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("remove").then(Commands.argument("player", EntityArgument.player())
                 .executes(context -> remove(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("give_crimson").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> giveCrimson(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("remove_crimson").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> removeCrimson(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("recharge").then(Commands.argument("player", EntityArgument.player())
                 .executes(context -> recharge(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("status").executes(context -> status(context.getSource())))
             .then(Commands.literal("reset").executes(context -> reset(context.getSource()))));
     }
+
     private static int give(CommandSourceStack source, ServerPlayer target) {
         GodforgedWorldData data = GodforgedWorldData.get(source.getServer());
         if (data.isArtifactIssued()) {
@@ -41,22 +49,61 @@ public final class GodforgedCommands {
         stack.set(GodforgedComponents.ARTIFACT_ID, token);
         data.setArtifactId(token);
         if (!target.getInventory().add(stack)) target.drop(stack, false);
-        source.sendSuccess(() -> Component.literal("GODFORGED issued to " + target.getGameProfile().name() + "."), true);
-        target.displayClientMessage(Component.literal("You have been chosen to wield GODFORGED."), false);
+        source.sendSuccess(() -> Component.literal(
+                "GODFORGED issued to " + target.getGameProfile().name() + "."), true);
+        target.displayClientMessage(Component.literal(
+                "You have been chosen to wield GODFORGED."), false);
         return 1;
     }
+
+    private static int giveCrimson(CommandSourceStack source, ServerPlayer target) {
+        GodforgedWorldData data = GodforgedWorldData.get(source.getServer());
+        if (data.isCrimsonArtifactIssued()) {
+            source.sendFailure(Component.literal("The Crimson Gem has already been issued in this world."));
+            return 0;
+        }
+        String token = UUID.randomUUID().toString();
+        ItemStack stack = new ItemStack(GodforgedItems.CRIMSON_GEM);
+        stack.set(GodforgedComponents.ARTIFACT_ID, token);
+        data.setCrimsonArtifactId(token);
+        if (!target.getInventory().add(stack)) target.drop(stack, false);
+        source.sendSuccess(() -> Component.literal(
+                "Crimson Gem issued to " + target.getGameProfile().name() + "."), true);
+        target.displayClientMessage(Component.literal(
+                "The Crimson Gem has chosen you. Its power is yours."), false);
+        return 1;
+    }
+
     private static int remove(CommandSourceStack source, ServerPlayer target) {
         int removed = target.getInventory().clearOrCountMatchingItems(
             stack -> GodforgedItems.isAuthorized(stack, target), Integer.MAX_VALUE,
             target.inventoryMenu.getCraftSlots());
         if (removed > 0) {
             GodforgedWorldData.get(source.getServer()).setArtifactId("");
-            source.sendSuccess(() -> Component.literal("GODFORGED removed. A new artifact may be issued."), true);
+            source.sendSuccess(() -> Component.literal(
+                    "GODFORGED removed. A new divine artifact may be issued."), true);
             return 1;
         }
-        source.sendFailure(Component.literal("That player does not have the authorized artifact in inventory."));
+        source.sendFailure(Component.literal(
+                "That player does not have the authorized GODFORGED artifact in inventory."));
         return 0;
     }
+
+    private static int removeCrimson(CommandSourceStack source, ServerPlayer target) {
+        int removed = target.getInventory().clearOrCountMatchingItems(
+            stack -> GodforgedItems.isCrimsonAuthorized(stack, target), Integer.MAX_VALUE,
+            target.inventoryMenu.getCraftSlots());
+        if (removed > 0) {
+            GodforgedWorldData.get(source.getServer()).setCrimsonArtifactId("");
+            source.sendSuccess(() -> Component.literal(
+                    "Crimson Gem removed. A new Crimson Gem may be issued."), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal(
+                "That player does not have the authorized Crimson Gem in inventory."));
+        return 0;
+    }
+
     private static int recharge(CommandSourceStack source, ServerPlayer target) {
         ItemStack stack = GodforgedItems.getHeldStack(target);
         if (stack.isEmpty()) {
@@ -64,19 +111,25 @@ public final class GodforgedCommands {
             return 0;
         }
         stack.set(GodforgedComponents.TOTEM_READY_AT, 0L);
-        source.sendSuccess(() -> Component.literal("Divine Reincarnation recharged for " + target.getGameProfile().name() + "."), true);
+        source.sendSuccess(() -> Component.literal(
+                "Divine Reincarnation recharged for " + target.getGameProfile().name() + "."), true);
         return 1;
     }
+
     private static int status(CommandSourceStack source) {
-        boolean issued = GodforgedWorldData.get(source.getServer()).isArtifactIssued();
-        source.sendSuccess(() -> Component.literal(issued
-            ? "GODFORGED has been issued. Unauthorized copies are inert."
-            : "GODFORGED has not been issued. Use /godforged give <player>."), false);
+        GodforgedWorldData data = GodforgedWorldData.get(source.getServer());
+        boolean godforged = data.isArtifactIssued();
+        boolean crimson = data.isCrimsonArtifactIssued();
+        source.sendSuccess(() -> Component.literal(
+                "World artifacts — GODFORGED: " + (godforged ? "issued" : "available")
+                + "; Crimson Gem: " + (crimson ? "issued" : "available") + "."), false);
         return 1;
     }
+
     private static int reset(CommandSourceStack source) {
-        GodforgedWorldData.get(source.getServer()).setArtifactId("");
-        source.sendSuccess(() -> Component.literal("World artifact token reset. Old copies are now inert."), true);
+        GodforgedWorldData.get(source.getServer()).resetArtifacts();
+        source.sendSuccess(() -> Component.literal(
+                "Both world artifact tokens reset. Old copies are now inert."), true);
         return 1;
     }
 }

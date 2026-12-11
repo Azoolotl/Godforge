@@ -33,14 +33,18 @@ public final class GodforgedEvents {
 
     private static void onServerTick(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!GodforgedItems.isHeldBy(player)) continue;
-            maintainEffect(player, MobEffects.SPEED, 1);
-            maintainEffect(player, MobEffects.STRENGTH, 1);
-            maintainEffect(player, MobEffects.RESISTANCE, 2);
-            player.removeEffect(MobEffects.WITHER);
-            player.clearFire();
-            player.setAirSupply(player.getMaxAirSupply());
-            if ((player.level().getGameTime() & 3L) == 0L) spawnAura(player);
+            if (GodforgedItems.isHeldBy(player)) {
+                maintainEffect(player, MobEffects.SPEED, 1);
+                maintainEffect(player, MobEffects.STRENGTH, 1);
+                maintainEffect(player, MobEffects.RESISTANCE, 2);
+                player.removeEffect(MobEffects.WITHER);
+                player.clearFire();
+                player.setAirSupply(player.getMaxAirSupply());
+                if ((player.level().getGameTime() & 3L) == 0L) spawnAura(player);
+            } else if (GodforgedItems.isHoldingCrimson(player)) {
+                maintainEffect(player, MobEffects.STRENGTH, 1);
+                if ((player.level().getGameTime() & 3L) == 0L) spawnCrimsonAura(player);
+            }
         }
     }
 
@@ -62,6 +66,17 @@ public final class GodforgedEvents {
         double y = player.getY() + 0.35 + player.getRandom().nextDouble() * 1.45;
         level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.015, 0.025, 0.015, 0.0);
         level.sendParticles(ParticleTypes.WITCH, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+    }
+
+    private static void spawnCrimsonAura(ServerPlayer player) {
+        ServerLevel level = player.level();
+        double angle = player.getRandom().nextDouble() * Math.PI * 2.0;
+        double radius = 0.55 + player.getRandom().nextDouble() * 0.55;
+        double x = player.getX() + Math.cos(angle) * radius;
+        double z = player.getZ() + Math.sin(angle) * radius;
+        double y = player.getY() + 0.25 + player.getRandom().nextDouble() * 1.55;
+        level.sendParticles(ParticleTypes.CRIT, x, y, z, 2, 0.035, 0.035, 0.035, 0.08);
+        level.sendParticles(ParticleTypes.FLAME, x, y, z, 1, 0.015, 0.025, 0.015, 0.0);
     }
 
     private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
