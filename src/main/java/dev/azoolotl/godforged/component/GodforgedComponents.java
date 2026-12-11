@@ -18,6 +18,8 @@ public final class GodforgedComponents {
  public static final DataComponentType<Long> VITALIS_REVIVE_READY_AT=reg("vitalis_revive_ready_at");
  public static final DataComponentType<Long> VITALIS_GENESIS_READY_AT=reg("vitalis_genesis_ready_at");
  public static final DataComponentType<Long> VITALIS_BASTION_READY_AT=reg("vitalis_bastion_ready_at");
+ public static final DataComponentType<Long> CATACLYSM_ORBITAL_READY_AT=reg("cataclysm_orbital_ready_at");
+ public static final DataComponentType<Long> CATACLYSM_STAB_READY_AT=reg("cataclysm_stab_ready_at");
  private static DataComponentType<Long> reg(String path){return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,GodforgedMod.id(path),DataComponentType.<Long>builder().persistent(Codec.LONG).build());}
  private GodforgedComponents(){}
  public static void initialize(){GodforgedMod.LOGGER.info("Registered GODFORGED components.");}

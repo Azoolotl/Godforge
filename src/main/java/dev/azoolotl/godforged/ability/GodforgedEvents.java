@@ -59,6 +59,10 @@ public final class GodforgedEvents {
             }else if(GodforgedItems.isHoldingDominion(player)){
                 maintainEffect(player,MobEffects.RESISTANCE,0);
                 maintainEffect(player,MobEffects.STRENGTH,0);
+            }else if(GodforgedItems.isHoldingCataclysm(player)){
+                maintainEffect(player,MobEffects.STRENGTH,1);
+                maintainEffect(player,MobEffects.RESISTANCE,0);
+                if((player.level().getGameTime()&3L)==0L)spawnCrimsonAura(player);
             }else if(GodforgedItems.isHoldingVitalis(player)){
                 maintainEffect(player,MobEffects.REGENERATION,1);
                 long now=server.overworld().getGameTime();
@@ -98,6 +102,7 @@ public final class GodforgedEvents {
         l.sendParticles(ParticleTypes.FLAME,x,y,z,1,.015,.025,.015,0);
     }
     private static boolean allowDamage(LivingEntity entity,DamageSource source,float amount){
+        if(CataclysmGemAbilities.blocksFriendlyFire(entity,source))return false;
         if(DominionGemAbilities.blocksOwnerInflictedDamage(entity,source))return false;
         if(source.getEntity() instanceof net.minecraft.world.entity.Mob attacker
                 && DominionGemAbilities.protectsFrom(attacker,entity))return false;

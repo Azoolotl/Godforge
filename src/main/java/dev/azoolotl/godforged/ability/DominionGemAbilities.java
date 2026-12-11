@@ -176,11 +176,12 @@ public final class DominionGemAbilities {
                         brute.setTarget(null);
                     }
                 } else if (mob instanceof Warden warden) {
-                    if (warden.getCustomName() == null) {
-                        warden.setCustomName(Component.literal("Dominion Warden"));
-                        warden.setCustomNameVisible(false);
-                    }
                     clearWardenFriendlyAnger(server, level, ownerId, warden);
+                    LivingEntity currentWardenTarget = warden.getTarget();
+                    if (isProtectedTarget(warden, currentWardenTarget)) {
+                        warden.clearAnger(currentWardenTarget);
+                        warden.setAttackTarget(null);
+                    }
                 }
 
                 LivingEntity current;
@@ -251,6 +252,27 @@ public final class DominionGemAbilities {
         Entity attacker = source.getEntity();
         if (owner == null || !(attacker instanceof ServerPlayer player)) return false;
         return isProtectedPlayer(player.level().getServer(), owner, player.getUUID());
+    }
+
+    public static boolean isOwnedBrute(PiglinBrute brute) {
+        return brute.getTags().contains(SUMMON_TAG) && brute.getTags().contains(BRUTE_TAG)
+                && readOwner(brute) != null;
+    }
+
+    public static boolean isOwnedWarden(Warden warden) {
+        return warden.getTags().contains(SUMMON_TAG) && warden.getTags().contains(WARDEN_TAG)
+                && readOwner(warden) != null;
+    }
+
+    public static boolean isProtectedTarget(Entity summon, Entity target) {
+        if (summon == null || target == null || !summon.getTags().contains(SUMMON_TAG)) return false;
+        UUID owner = readOwner(summon);
+        if (owner == null) return false;
+        if (target.getUUID().equals(owner)) return true;
+        if (target.getTags().contains(SUMMON_TAG) && target.getTags().contains(OWNER_PREFIX + owner)) return true;
+        return target instanceof ServerPlayer player
+                && summon.level() instanceof ServerLevel level
+                && isProtectedPlayer(level.getServer(), owner, player.getUUID());
     }
 
     private static LivingEntity findTarget(MinecraftServer server, ServerLevel level, UUID owner, Mob mob) {

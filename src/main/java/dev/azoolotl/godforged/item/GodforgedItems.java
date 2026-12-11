@@ -18,6 +18,7 @@ public final class GodforgedItems {
     private static final ResourceKey<Item> AZURE_VOID_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("azure_void_gem"));
     private static final ResourceKey<Item> VITALIS_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("vitalis_gem"));
     private static final ResourceKey<Item> DOMINION_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("dominion_gem"));
+    private static final ResourceKey<Item> CATACLYSM_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("cataclysm_gem"));
 
     public static final Item GODFORGED = Registry.register(BuiltInRegistries.ITEM, GODFORGED_KEY,
             new Item(new Item.Properties().setId(GODFORGED_KEY).stacksTo(1).fireResistant()
@@ -43,6 +44,12 @@ public final class GodforgedItems {
     public static final Item DOMINION_GEM = Registry.register(BuiltInRegistries.ITEM, DOMINION_GEM_KEY,
             new Item(new Item.Properties().setId(DOMINION_GEM_KEY).stacksTo(1).fireResistant()
                     .component(GodforgedComponents.ARTIFACT_ID, "")));
+
+    public static final Item CATACLYSM_GEM = Registry.register(BuiltInRegistries.ITEM, CATACLYSM_GEM_KEY,
+            new Item(new Item.Properties().setId(CATACLYSM_GEM_KEY).stacksTo(1).fireResistant()
+                    .component(GodforgedComponents.ARTIFACT_ID, "")
+                    .component(GodforgedComponents.CATACLYSM_ORBITAL_READY_AT, 0L)
+                    .component(GodforgedComponents.CATACLYSM_STAB_READY_AT, 0L)));
 
     private GodforgedItems() {}
     public static boolean isAuthorized(ItemStack stack, ServerPlayer player) {
@@ -70,12 +77,25 @@ public final class GodforgedItems {
         String token=stack.getOrDefault(GodforgedComponents.ARTIFACT_ID,"");
         return !token.isEmpty() && token.equals(GodforgedWorldData.get(player.level().getServer()).getDominionArtifactId());
     }
+    public static boolean isCataclysmAuthorized(ItemStack stack, ServerPlayer player) {
+        if (!stack.is(CATACLYSM_GEM)) return false;
+        String token=stack.getOrDefault(GodforgedComponents.ARTIFACT_ID,"");
+        return !token.isEmpty() && token.equals(GodforgedWorldData.get(player.level().getServer()).getCataclysmArtifactId());
+    }
+    public static boolean isHoldingCataclysm(ServerPlayer player) {
+        return isCataclysmAuthorized(player.getMainHandItem(),player)||isCataclysmAuthorized(player.getOffhandItem(),player);
+    }
     public static boolean isHoldingDominion(ServerPlayer player) {
         return isDominionAuthorized(player.getMainHandItem(),player)||isDominionAuthorized(player.getOffhandItem(),player);
     }
     public static ItemStack getHeldDominionStack(ServerPlayer player) {
         if(isDominionAuthorized(player.getMainHandItem(),player))return player.getMainHandItem();
         if(isDominionAuthorized(player.getOffhandItem(),player))return player.getOffhandItem();
+        return ItemStack.EMPTY;
+    }
+    public static ItemStack getHeldCataclysmStack(ServerPlayer player) {
+        if(isCataclysmAuthorized(player.getMainHandItem(),player))return player.getMainHandItem();
+        if(isCataclysmAuthorized(player.getOffhandItem(),player))return player.getOffhandItem();
         return ItemStack.EMPTY;
     }
     public static boolean isHeldBy(ServerPlayer player) {
@@ -115,6 +135,6 @@ public final class GodforgedItems {
                 && GodforgedWorldData.get(owner.level().getServer()).isTrusted(owner.getUUID(),ally.getUUID());
     }
     public static void initialize() {
-        GodforgedMod.LOGGER.info("Registered GODFORGED, Crimson Gem, Azure Void Gem, VITALIS and Dominion Gem.");
+        GodforgedMod.LOGGER.info("Registered GODFORGED, Crimson, Azure Void, VITALIS, Dominion and Cataclysm gems.");
     }
 }

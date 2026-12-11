@@ -11,5 +11,9 @@
   "item.godforged.vitalis_gem": "VITALIS",
   "item.godforged.vitalis_gem.desc": "An ancient emerald relic that embodies immortal life.",
   "item.godforged.dominion_gem": "Dominion Gem",
-  "item.godforged.dominion_gem.desc": "A sovereign relic that binds legendary warriors to its chosen wielder."
+  "item.godforged.dominion_gem.desc": "A sovereign relic that binds legendary warriors to its chosen wielder.",
+  "item.godforged.cataclysm_gem": "Cataclysm Gem",
+  "item.godforged.cataclysm_gem.desc": "A crimson relic that rains TNT from the heavens and tears a shaft through the world to bedrock.",
+  "item.godforged.cataclysm_gem.orbital": "Ability I — G: Orbital Strike Cannon",
+  "item.godforged.cataclysm_gem.stab": "Ability II — H: Stab Shot"
 }

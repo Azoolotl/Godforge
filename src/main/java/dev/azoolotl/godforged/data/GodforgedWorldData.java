@@ -38,27 +38,34 @@ public final class GodforgedWorldData extends SavedData {
     public String getAzureArtifactId() { return token(2); }
     public String getVitalisArtifactId() { return token(3); }
     public String getDominionArtifactId() { return token(5); }
+    public String getCataclysmArtifactId() { return token(6); }
     public boolean isArtifactIssued() { return !getArtifactId().isEmpty(); }
     public boolean isCrimsonArtifactIssued() { return !getCrimsonArtifactId().isEmpty(); }
     public boolean isAzureArtifactIssued() { return !getAzureArtifactId().isEmpty(); }
     public boolean isVitalisArtifactIssued() { return !getVitalisArtifactId().isEmpty(); }
     public boolean isDominionArtifactIssued() { return !getDominionArtifactId().isEmpty(); }
+    public boolean isCataclysmArtifactIssued() { return !getCataclysmArtifactId().isEmpty(); }
 
     public void setArtifactId(String id) {
-        setArtifactIds(id == null ? "" : id, getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId());
+        setArtifactIds(id == null ? "" : id, getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId(), getCataclysmArtifactId());
     }
     public void setCrimsonArtifactId(String id) {
-        setArtifactIds(getArtifactId(), id == null ? "" : id, getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId());
+        setArtifactIds(getArtifactId(), id == null ? "" : id, getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId(), getCataclysmArtifactId());
     }
     public void setAzureArtifactId(String id) {
-        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), id == null ? "" : id, getVitalisArtifactId(), getDominionArtifactId());
+        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), id == null ? "" : id, getVitalisArtifactId(), getDominionArtifactId(), getCataclysmArtifactId());
     }
     public void setVitalisArtifactId(String id) {
-        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), id == null ? "" : id, getDominionArtifactId());
+        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), id == null ? "" : id, getDominionArtifactId(), getCataclysmArtifactId());
     }
 
     public void setDominionArtifactId(String id) {
-        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), id == null ? "" : id);
+        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), id == null ? "" : id, getCataclysmArtifactId());
+    }
+
+    public void setCataclysmArtifactId(String id) {
+        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(),
+                getDominionArtifactId(), id == null ? "" : id);
     }
 
     public boolean isTrusted(UUID owner, UUID target) {
@@ -78,7 +85,7 @@ public final class GodforgedWorldData extends SavedData {
         writeData();
         return true;
     }
-    public void resetArtifacts() { setArtifactIds("", "", "", "", ""); }
+    public void resetArtifacts() { setArtifactIds("", "", "", "", "", ""); }
 
     private void loadTrustedPlayers() {
         String encoded = token(4);
@@ -105,14 +112,14 @@ public final class GodforgedWorldData extends SavedData {
                         .sorted().map(UUID::toString).collect(Collectors.joining(",")))
                 .collect(Collectors.joining(";"));
     }
-    private void setArtifactIds(String godforged, String crimson, String azure, String vitalis, String dominion) {
-        String updated = String.join("|", godforged, crimson, azure, vitalis, serializeTrustedPlayers(), dominion);
+    private void setArtifactIds(String godforged, String crimson, String azure, String vitalis, String dominion, String cataclysm) {
+        String updated = String.join("|", godforged, crimson, azure, vitalis, serializeTrustedPlayers(), dominion, cataclysm);
         if (!ids.equals(updated)) {
             ids = updated;
             setDirty();
         }
     }
     private void writeData() {
-        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId());
+        setArtifactIds(getArtifactId(), getCrimsonArtifactId(), getAzureArtifactId(), getVitalisArtifactId(), getDominionArtifactId(), getCataclysmArtifactId());
     }
 }

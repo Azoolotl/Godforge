@@ -35,6 +35,8 @@ public final class GodforgedCommands{
             .then(Commands.literal("remove_vitalis").then(Commands.argument("player",EntityArgument.player()).executes(c->removeVitalis(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("give_dominion").then(Commands.argument("player",EntityArgument.player()).executes(c->giveDominion(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("remove_dominion").then(Commands.argument("player",EntityArgument.player()).executes(c->removeDominion(c.getSource(),EntityArgument.getPlayer(c,"player")))))
+            .then(Commands.literal("give_cataclysm").then(Commands.argument("player",EntityArgument.player()).executes(c->giveCataclysm(c.getSource(),EntityArgument.getPlayer(c,"player")))))
+            .then(Commands.literal("remove_cataclysm").then(Commands.argument("player",EntityArgument.player()).executes(c->removeCataclysm(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("recharge").then(Commands.argument("player",EntityArgument.player()).executes(c->recharge(c.getSource(),EntityArgument.getPlayer(c,"player")))))
             .then(Commands.literal("status").executes(c->status(c.getSource())))
             .then(Commands.literal("reset").executes(c->reset(c.getSource()))));
@@ -94,6 +96,18 @@ public final class GodforgedCommands{
         s.sendSuccess(()->Component.literal("Dominion Gem issued to "+p.getGameProfile().name()+"."),true);
         p.displayClientMessage(Component.literal("The Dominion Gem has chosen you. Command the living and the fallen."),false);return 1;
     }
+    private static int giveCataclysm(CommandSourceStack s,ServerPlayer p){
+        GodforgedWorldData d=GodforgedWorldData.get(s.getServer());if(d.isCataclysmArtifactIssued()){s.sendFailure(Component.literal("The Cataclysm Gem has already been issued in this world."));return 0;}
+        String token=UUID.randomUUID().toString();ItemStack stack=new ItemStack(GodforgedItems.CATACLYSM_GEM);
+        stack.set(GodforgedComponents.ARTIFACT_ID,token);d.setCataclysmArtifactId(token);if(!p.getInventory().add(stack))p.drop(stack,false);
+        s.sendSuccess(()->Component.literal("Cataclysm Gem issued to "+p.getGameProfile().name()+"."),true);
+        p.displayClientMessage(Component.literal("The Cataclysm Gem has chosen you. Ruin descends at your command."),false);return 1;
+    }
+    private static int removeCataclysm(CommandSourceStack s,ServerPlayer p){
+        int n=p.getInventory().clearOrCountMatchingItems(x->GodforgedItems.isCataclysmAuthorized(x,p),Integer.MAX_VALUE,p.inventoryMenu.getCraftSlots());
+        if(n>0){GodforgedWorldData.get(s.getServer()).setCataclysmArtifactId("");s.sendSuccess(()->Component.literal("Cataclysm Gem removed. A new Cataclysm Gem may be issued."),true);return 1;}
+        s.sendFailure(Component.literal("That player does not have the authorized Cataclysm Gem in inventory."));return 0;
+    }
     private static int removeDominion(CommandSourceStack s,ServerPlayer p){
         int n=p.getInventory().clearOrCountMatchingItems(x->GodforgedItems.isDominionAuthorized(x,p),Integer.MAX_VALUE,p.inventoryMenu.getCraftSlots());
         if(n>0){
@@ -125,7 +139,8 @@ public final class GodforgedCommands{
         s.sendSuccess(()->Component.literal("World artifacts — GODFORGED: "+(d.isArtifactIssued()?"issued":"available")
                 +"; Crimson Gem: "+(d.isCrimsonArtifactIssued()?"issued":"available")
                 +"; Azure Void Gem: "+(d.isAzureArtifactIssued()?"issued":"available")
-                +"; VITALIS: "+(d.isVitalisArtifactIssued()?"issued":"available")+"; Dominion Gem: "+(d.isDominionArtifactIssued()?"issued":"available")+"."),false);return 1;
+                +"; VITALIS: "+(d.isVitalisArtifactIssued()?"issued":"available")+"; Dominion Gem: "+(d.isDominionArtifactIssued()?"issued":"available")
+                +"; Cataclysm Gem: "+(d.isCataclysmArtifactIssued()?"issued":"available")+"."),false);return 1;
     }
     private static int reset(CommandSourceStack s){
         GodforgedWorldData.get(s.getServer()).resetArtifacts();

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.azoolotl.godforged.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PiglinBruteAiMixin",
+    "WardenMixin",
+    "WardenDiggingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
