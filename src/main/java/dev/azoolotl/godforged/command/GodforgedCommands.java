@@ -19,7 +19,8 @@ public final class GodforgedCommands {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
     }
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("godforged").requires(source -> source.hasPermission(2))
+        dispatcher.register(Commands.literal("godforged")
+            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
             .then(Commands.literal("give").then(Commands.argument("player", EntityArgument.player())
                 .executes(context -> give(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("remove").then(Commands.argument("player", EntityArgument.player())
@@ -40,7 +41,7 @@ public final class GodforgedCommands {
         stack.set(GodforgedComponents.ARTIFACT_ID, token);
         data.setArtifactId(token);
         if (!target.getInventory().add(stack)) target.drop(stack, false);
-        source.sendSuccess(() -> Component.literal("GODFORGED issued to " + target.getGameProfile().getName() + "."), true);
+        source.sendSuccess(() -> Component.literal("GODFORGED issued to " + target.getGameProfile().name() + "."), true);
         target.displayClientMessage(Component.literal("You have been chosen to wield GODFORGED."), false);
         return 1;
     }
@@ -63,7 +64,7 @@ public final class GodforgedCommands {
             return 0;
         }
         stack.set(GodforgedComponents.TOTEM_READY_AT, 0L);
-        source.sendSuccess(() -> Component.literal("Divine Reincarnation recharged for " + target.getGameProfile().getName() + "."), true);
+        source.sendSuccess(() -> Component.literal("Divine Reincarnation recharged for " + target.getGameProfile().name() + "."), true);
         return 1;
     }
     private static int status(CommandSourceStack source) {
