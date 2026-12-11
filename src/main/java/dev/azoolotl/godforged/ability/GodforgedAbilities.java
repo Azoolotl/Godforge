@@ -4,6 +4,7 @@ import dev.azoolotl.godforged.component.GodforgedComponents;
 import dev.azoolotl.godforged.item.GodforgedItems;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -81,7 +82,6 @@ public final class GodforgedAbilities {
         player.setNoGravity(true);
         player.fallDistance = 0.0F;
         player.setDeltaMovement(player.getLookAngle().normalize().scale(ASCENSION_SPEED));
-        player.hasImpulse = true;
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                 SoundSource.PLAYERS, 1.4F, 0.65F);
         level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D,
@@ -195,7 +195,6 @@ public final class GodforgedAbilities {
                     .add(direction.z * side, height, -direction.x * side);
             entity.teleportTo(anchor.x, anchor.y, anchor.z);
             entity.setDeltaMovement(Vec3.ZERO);
-            entity.hasImpulse = true;
             if ((level.getGameTime() % 10L) == 0L) {
                 entity.hurtServer(level, level.damageSources().magic(), 3.0F);
                 level.sendParticles(ParticleTypes.CRIT, entity.getX(), entity.getY() + 0.8D,
@@ -212,7 +211,6 @@ public final class GodforgedAbilities {
         player.fallDistance = 0.0F;
         if (!player.isRemoved() && player.isAlive()) {
             player.setDeltaMovement(player.getLookAngle().normalize().scale(0.25D));
-            player.hasImpulse = true;
         }
         for (LivingEntity entity : state.carried) {
             if (!entity.isAlive() || entity.isRemoved() || entity.level() != state.level) continue;
@@ -220,7 +218,6 @@ public final class GodforgedAbilities {
             if (away.lengthSqr() < 0.01D) away = player.getLookAngle();
             Vec3 launch = away.normalize().scale(1.65D).add(0.0D, 0.75D, 0.0D);
             entity.setDeltaMovement(launch);
-            entity.hasImpulse = true;
         }
         state.level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.0F, 1.25F);
@@ -262,7 +259,6 @@ public final class GodforgedAbilities {
             if (away.lengthSqr() < 0.01D) away = caster.getLookAngle();
             Vec3 launch = away.normalize().scale(2.25D).add(0.0D, 1.05D, 0.0D);
             target.setDeltaMovement(launch);
-            target.hasImpulse = true;
         }
         state.level.playSound(null, caster.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.35F, 0.75F);
