@@ -3,7 +3,7 @@
   "id": "godforged",
   "version": "${version}",
   "name": "GODFORGED",
-  "description": "A pair of unique supernatural artifacts with permanent powers and devastating abilities.",
+  "description": "Three unique supernatural artifacts with permanent powers and devastating abilities.",
   "authors": ["Azoolotl"],
   "license": "MIT",
   "environment": "*",

@@ -24,6 +24,7 @@ public final class AzureVoidGemAbilities {
     private static final long RIFT_COOLDOWN=45L*20L, METEOR_COOLDOWN=70L*20L;
     private static final int RIFT_DURATION=100, RIFT_STUN_DURATION=140, METEOR_COUNT=8, SPAWN_INTERVAL=5;
     private static final double RIFT_RADIUS=12.0D, TARGET_RADIUS=40.0D, BLAST_RADIUS=6.0D, CRATER_RADIUS=4.5D;
+    private static final double METEOR_SPEED=3.1D, METEOR_SPAWN_HEIGHT=24.0D;
     private static final float RIFT_DAMAGE=22.0F, METEOR_DAMAGE=34.0F;
     private static final Map<UUID,RiftState> RIFTS=new ConcurrentHashMap<>();
     private static final Map<UUID,ShowerState> SHOWERS=new ConcurrentHashMap<>();
@@ -63,7 +64,7 @@ public final class AzureVoidGemAbilities {
         GodforgedItems.getHeldAzureStack(p).set(GodforgedComponents.AZURE_METEOR_READY_AT,now(p)+METEOR_COOLDOWN);
         SHOWERS.put(p.getUUID(),new ShowerState(p,level,targets));
         level.playSound(null,p.blockPosition(),SoundEvents.WITHER_SPAWN,SoundSource.PLAYERS,1.4F,0.65F);
-        p.displayClientMessage(net.minecraft.network.chat.Component.literal("CELESTIAL ANNIHILATION — EIGHT METEORS INBOUND."),true);
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal("CELESTIAL ANNIHILATION — EIGHT HOMING METEORS INBOUND."),true);
     }
 
     private static void tickRifts(){
@@ -110,7 +111,7 @@ public final class AzureVoidGemAbilities {
             Vec3 out=e.position().subtract(s.center);if(out.lengthSqr()<.001)out=s.caster.getLookAngle();
             e.setDeltaMovement(out.normalize().scale(1.65D).add(0,.9D,0));e.hurtMarked=true;
         }
-        s.level.playSound(null,BlockPos.containing(s.center),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,1.6F,.7F);
+        s.level.playSound(null,BlockPos.containing(s.center),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,1.6F,.7F);
         s.level.sendParticles(ParticleTypes.EXPLOSION,s.center.x,s.center.y,s.center.z,8,1.4,1.2,1.4,0);
         s.level.sendParticles(ParticleTypes.REVERSE_PORTAL,s.center.x,s.center.y,s.center.z,65,1.3,1.3,1.3,.1);
     }
@@ -125,7 +126,7 @@ public final class AzureVoidGemAbilities {
                 LivingEntity t=choose(s,s.spawned);
                 if(t!=null){
                     double ox=(caster.getRandom().nextDouble()-.5)*10,oz=(caster.getRandom().nextDouble()-.5)*10;
-                    s.meteors.add(new Meteor(t,t.position().add(ox,20+caster.getRandom().nextDouble()*5,oz)));
+                    s.meteors.add(new Meteor(t,t.position().add(ox,METEOR_SPAWN_HEIGHT+caster.getRandom().nextDouble()*6,oz)));
                     s.spawned++;
                 }else s.spawned=METEOR_COUNT;
             }
@@ -139,9 +140,9 @@ public final class AzureVoidGemAbilities {
                 Vec3 dest=m.target.position().add(0,m.target.getBbHeight()*.5,0);
                 Vec3 delta=dest.subtract(m.pos);double distance=delta.length();
                 if(distance<=2.4){impact(s,m.pos);it.remove();continue;}
-                m.pos=m.pos.add(delta.normalize().scale(Math.min(2.7,distance)));
+                m.pos=m.pos.add(delta.normalize().scale(Math.min(METEOR_SPEED,distance)));
                 s.level.sendParticles(ParticleTypes.END_ROD,m.pos.x,m.pos.y,m.pos.z,5,.22,.22,.22,.04);
-                s.level.sendParticles(ParticleTypes.DRAGON_BREATH,m.pos.x,m.pos.y,m.pos.z,2,.12,.12,.12,.01);
+                s.level.sendParticles(ParticleTypes.PORTAL,m.pos.x,m.pos.y,m.pos.z,2,.12,.12,.12,.01);
                 if((s.age&1)==0)s.level.sendParticles(ParticleTypes.FLAME,m.pos.x,m.pos.y,m.pos.z,3,.18,.18,.18,.02);
             }
             s.age++;
@@ -170,10 +171,10 @@ public final class AzureVoidGemAbilities {
             e.setDeltaMovement(away.normalize().scale(1.8D).add(0,2.2D,0));e.hurtMarked=true;
         }
         destroyTerrain(s.level,center,CRATER_RADIUS);
-        s.level.playSound(null,BlockPos.containing(center),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,2F,.55F);
+        s.level.playSound(null,BlockPos.containing(center),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,2F,.55F);
         s.level.sendParticles(ParticleTypes.EXPLOSION,center.x,center.y,center.z,14,1.35,1,1.35,0);
         s.level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,center.x,center.y,center.z,1,0,0,0,0);
-        s.level.sendParticles(ParticleTypes.DRAGON_BREATH,center.x,center.y,center.z,90,BLAST_RADIUS*.55,.8,BLAST_RADIUS*.55,.08);
+        s.level.sendParticles(ParticleTypes.PORTAL,center.x,center.y,center.z,90,BLAST_RADIUS*.55,.8,BLAST_RADIUS*.55,.08);
         s.level.sendParticles(ParticleTypes.END_ROD,center.x,center.y,center.z,55,2,1.2,2,.12);
     }
 
