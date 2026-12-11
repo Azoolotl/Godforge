@@ -17,6 +17,7 @@ public final class GodforgedItems {
     private static final ResourceKey<Item> CRIMSON_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("crimson_gem"));
     private static final ResourceKey<Item> AZURE_VOID_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("azure_void_gem"));
     private static final ResourceKey<Item> VITALIS_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("vitalis_gem"));
+    private static final ResourceKey<Item> DOMINION_GEM_KEY = ResourceKey.create(Registries.ITEM, GodforgedMod.id("dominion_gem"));
 
     public static final Item GODFORGED = Registry.register(BuiltInRegistries.ITEM, GODFORGED_KEY,
             new Item(new Item.Properties().setId(GODFORGED_KEY).stacksTo(1).fireResistant()
@@ -39,6 +40,10 @@ public final class GodforgedItems {
                     .component(GodforgedComponents.VITALIS_GENESIS_READY_AT, 0L)
                     .component(GodforgedComponents.VITALIS_BASTION_READY_AT, 0L)));
 
+    public static final Item DOMINION_GEM = Registry.register(BuiltInRegistries.ITEM, DOMINION_GEM_KEY,
+            new Item(new Item.Properties().setId(DOMINION_GEM_KEY).stacksTo(1).fireResistant()
+                    .component(GodforgedComponents.ARTIFACT_ID, "")));
+
     private GodforgedItems() {}
     public static boolean isAuthorized(ItemStack stack, ServerPlayer player) {
         if (!stack.is(GODFORGED)) return false;
@@ -59,6 +64,19 @@ public final class GodforgedItems {
         if (!stack.is(VITALIS_GEM)) return false;
         String token=stack.getOrDefault(GodforgedComponents.ARTIFACT_ID,"");
         return !token.isEmpty() && token.equals(GodforgedWorldData.get(player.level().getServer()).getVitalisArtifactId());
+    }
+    public static boolean isDominionAuthorized(ItemStack stack, ServerPlayer player) {
+        if (!stack.is(DOMINION_GEM)) return false;
+        String token=stack.getOrDefault(GodforgedComponents.ARTIFACT_ID,"");
+        return !token.isEmpty() && token.equals(GodforgedWorldData.get(player.level().getServer()).getDominionArtifactId());
+    }
+    public static boolean isHoldingDominion(ServerPlayer player) {
+        return isDominionAuthorized(player.getMainHandItem(),player)||isDominionAuthorized(player.getOffhandItem(),player);
+    }
+    public static ItemStack getHeldDominionStack(ServerPlayer player) {
+        if(isDominionAuthorized(player.getMainHandItem(),player))return player.getMainHandItem();
+        if(isDominionAuthorized(player.getOffhandItem(),player))return player.getOffhandItem();
+        return ItemStack.EMPTY;
     }
     public static boolean isHeldBy(ServerPlayer player) {
         return isAuthorized(player.getMainHandItem(),player)||isAuthorized(player.getOffhandItem(),player);
@@ -97,6 +115,6 @@ public final class GodforgedItems {
                 && GodforgedWorldData.get(owner.level().getServer()).isTrusted(owner.getUUID(),ally.getUUID());
     }
     public static void initialize() {
-        GodforgedMod.LOGGER.info("Registered GODFORGED, Crimson Gem, Azure Void Gem and VITALIS.");
+        GodforgedMod.LOGGER.info("Registered GODFORGED, Crimson Gem, Azure Void Gem, VITALIS and Dominion Gem.");
     }
 }
