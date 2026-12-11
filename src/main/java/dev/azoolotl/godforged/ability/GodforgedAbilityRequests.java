@@ -16,6 +16,7 @@ public final class GodforgedAbilityRequests {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             GodforgedAbilities.tick(server);
             CrimsonGemAbilities.tick(server);
+            AzureVoidGemAbilities.tick(server);
         });
     }
 
@@ -25,6 +26,8 @@ public final class GodforgedAbilityRequests {
             GodforgedAbilities.start(player, payload.ability());
         } else if (GodforgedItems.isHoldingCrimson(player)) {
             CrimsonGemAbilities.start(player, payload.ability());
+        } else if (GodforgedItems.isHoldingAzure(player)) {
+            AzureVoidGemAbilities.start(player, payload.ability());
         } else {
             player.displayClientMessage(Component.literal(
                     "Hold an authorized artifact to use its abilities."), true);

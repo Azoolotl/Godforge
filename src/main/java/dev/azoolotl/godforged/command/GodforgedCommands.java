@@ -32,6 +32,10 @@ public final class GodforgedCommands {
                 .executes(context -> giveCrimson(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("remove_crimson").then(Commands.argument("player", EntityArgument.player())
                 .executes(context -> removeCrimson(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("give_azure").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> giveAzure(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+            .then(Commands.literal("remove_azure").then(Commands.argument("player", EntityArgument.player())
+                .executes(context -> removeAzure(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("recharge").then(Commands.argument("player", EntityArgument.player())
                 .executes(context -> recharge(context.getSource(), EntityArgument.getPlayer(context, "player")))))
             .then(Commands.literal("status").executes(context -> status(context.getSource())))
@@ -74,6 +78,29 @@ public final class GodforgedCommands {
         return 1;
     }
 
+    private static int giveAzure(CommandSourceStack source, ServerPlayer target) {
+        GodforgedWorldData data=GodforgedWorldData.get(source.getServer());
+        if(data.isAzureArtifactIssued()){source.sendFailure(Component.literal("The Azure Void Gem has already been issued in this world."));return 0;}
+        String token=UUID.randomUUID().toString();
+        ItemStack stack=new ItemStack(GodforgedItems.AZURE_VOID_GEM);
+        stack.set(GodforgedComponents.ARTIFACT_ID,token);
+        data.setAzureArtifactId(token);
+        if(!target.getInventory().add(stack))target.drop(stack,false);
+        source.sendSuccess(()->Component.literal("Azure Void Gem issued to "+target.getGameProfile().name()+"."),true);
+        target.displayClientMessage(Component.literal("The Azure Void Gem has chosen you. Space bends to your will."),false);
+        return 1;
+    }
+    private static int removeAzure(CommandSourceStack source, ServerPlayer target) {
+        int removed=target.getInventory().clearOrCountMatchingItems(
+            stack->GodforgedItems.isAzureAuthorized(stack,target),Integer.MAX_VALUE,target.inventoryMenu.getCraftSlots());
+        if(removed>0){
+            GodforgedWorldData.get(source.getServer()).setAzureArtifactId("");
+            source.sendSuccess(()->Component.literal("Azure Void Gem removed. A new Azure Void Gem may be issued."),true);
+            return 1;
+        }
+        source.sendFailure(Component.literal("That player does not have the authorized Azure Void Gem in inventory."));
+        return 0;
+    }
     private static int remove(CommandSourceStack source, ServerPlayer target) {
         int removed = target.getInventory().clearOrCountMatchingItems(
             stack -> GodforgedItems.isAuthorized(stack, target), Integer.MAX_VALUE,
@@ -120,16 +147,18 @@ public final class GodforgedCommands {
         GodforgedWorldData data = GodforgedWorldData.get(source.getServer());
         boolean godforged = data.isArtifactIssued();
         boolean crimson = data.isCrimsonArtifactIssued();
+        boolean azure = data.isAzureArtifactIssued();
         source.sendSuccess(() -> Component.literal(
                 "World artifacts — GODFORGED: " + (godforged ? "issued" : "available")
-                + "; Crimson Gem: " + (crimson ? "issued" : "available") + "."), false);
+                + "; Crimson Gem: " + (crimson ? "issued" : "available")
+                + "; Azure Void Gem: " + (azure ? "issued" : "available") + "."), false);
         return 1;
     }
 
     private static int reset(CommandSourceStack source) {
         GodforgedWorldData.get(source.getServer()).resetArtifacts();
         source.sendSuccess(() -> Component.literal(
-                "Both world artifact tokens reset. Old copies are now inert."), true);
+                "All world artifact tokens reset. Old copies are now inert."), true);
         return 1;
     }
 }

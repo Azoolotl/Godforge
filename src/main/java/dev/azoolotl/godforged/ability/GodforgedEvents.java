@@ -45,6 +45,8 @@ public final class GodforgedEvents {
                 maintainEffect(player, MobEffects.STRENGTH, 1);
                 maintainEffect(player, MobEffects.RESISTANCE, 1);
                 if ((player.level().getGameTime() & 3L) == 0L) spawnCrimsonAura(player);
+            } else if (GodforgedItems.isHoldingAzure(player)) {
+                maintainEffect(player, MobEffects.SPEED, 2);
             }
         }
     }

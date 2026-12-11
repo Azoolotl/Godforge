@@ -5,5 +5,7 @@
   "key.godforged.divine_ascension": "Ability I — G",
   "key.godforged.heavens_punishment": "Ability II — H",
   "item.godforged.crimson_gem": "Crimson Gem",
-  "item.godforged.crimson_gem.desc": "A blood-red relic forged around an unstoppable impact."
+  "item.godforged.crimson_gem.desc": "A blood-red relic forged around an unstoppable impact.",
+  "item.godforged.azure_void_gem": "Azure Void Gem",
+  "item.godforged.azure_void_gem.desc": "A fragment of collapsed space that bends gravity and calls down celestial destruction."
 }
